@@ -16,6 +16,9 @@ Watchware is an asynchronous software-to-understanding compiler that transforms 
 | Control-Plane API (`apps/api`) | COMPLETED | Endpoints for repo submission, job status, stages, repos, snapshots, sessions, chapters, scenes, & `/api/v1/operations/dashboard` operational view |
 | Security Hardening Pass | COMPLETED | Multi-vector defenses: Prompt injection neutralization (`PromptSanitizer`), Path traversal & symlink defenses (`WorkspaceSandbox`), XSS/SVG escaping (`SvgDiagramRenderer`, `CodeHighlightRenderer`), resource exhaustion limits (500MB repo, 10MB file, 50k files, 5min wall-clock) |
 | `apps/web` | COMPLETED | Next.js visual player application featuring 3 primary modes (`WATCH` cinematic sequential, `READ` explanations & takeaways, `EXPLORE` free architecture inspection), interactive chapter boundary anticipated question prompt, and dynamic route `/session/[id]` consuming standalone `PublishedSessionManifest` |
+| Synthetic Fixture Corpus | COMPLETED | 14 synthetic repository archetypes (`small-ts-api`, `medium-ts-fullstack`, `python-service`, `java-service`, `go-service`, `monorepo`, `event-driven`, `database-heavy`, `state-machine-workflow`, `parse-errors`, `unresolved-dependencies`, `prompt-injection-text`, `secret-material`, `very-large-synthetic-repo`) with deterministic expected facts validation |
+| Integration & Failure-Injection Tests | COMPLETED | Full 14-stage E2E pipeline walkthrough with mocked providers (GitHub, LLM, TTS, Notifications), visual player playback, evidence navigation, checkpoint persistence, retry/resume, worker crash recovery, and dead-letter queue routing |
+| Architectural Invariants Verification | COMPLETED | Property-based and assertion suite verifying Evidence, Referential, Snapshot, Version, Idempotency, Security, Confidence, Rendering, and Queue invariants |
 
 ## Next Immediate Task
 Perform end-to-end user acceptance testing across multi-repo analysis sessions.
