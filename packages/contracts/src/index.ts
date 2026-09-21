@@ -67,4 +67,8 @@ export * from './session-model.js';
 export * from './job-checkpoint.js';
 export * from './knowledge-graph.js';
 export * from './provenance.js';
+export {
+  DurableNotificationPayloadSchema,
+  DurableNotificationPayload
+} from './notification.js';
 

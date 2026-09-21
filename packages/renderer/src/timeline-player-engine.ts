@@ -2,6 +2,14 @@ import { CanonicalSceneGraph, CanonicalScene } from '@watchware/contracts';
 
 export type PlayerMode = 'WATCH' | 'READ' | 'EXPLORE';
 
+export interface AnticipatedQuestionItem {
+  id: string;
+  question: string;
+  answer: string;
+  takeaway?: string;
+  evidenceRefIds?: string[];
+}
+
 export interface PlayerState {
   activeMode: PlayerMode;
   isPlaying: boolean;
@@ -11,6 +19,9 @@ export interface PlayerState {
   totalDurationMs: number;
   selectedNodeId?: string;
   selectedEvidenceId?: string;
+  isQuestionWalkthrough?: boolean;
+  activeQuestionIndex?: number;
+  questions?: AnticipatedQuestionItem[];
 }
 
 export type PlayerStateChangeListener = (state: PlayerState) => void;
@@ -96,6 +107,41 @@ export class TimelinePlayerEngine {
       this.state.activeStepIndex = 0;
       this.notify();
     }
+  }
+
+  public enterQuestionWalkthrough(questions: AnticipatedQuestionItem[]): void {
+    this.state.isQuestionWalkthrough = true;
+    this.state.questions = questions;
+    this.state.activeQuestionIndex = 0;
+    this.state.activeMode = 'READ';
+    this.notify();
+  }
+
+  public jumpToQuestion(index: number): void {
+    if (!this.state.questions || index < 0 || index >= this.state.questions.length) return;
+    this.state.activeQuestionIndex = index;
+    const q = this.state.questions[index];
+    if (q && q.evidenceRefIds && q.evidenceRefIds.length > 0) {
+      this.state.selectedEvidenceId = q.evidenceRefIds[0];
+    }
+    this.notify();
+  }
+
+  public skipQuestion(): void {
+    if (!this.state.questions || this.state.activeQuestionIndex === undefined) return;
+    if (this.state.activeQuestionIndex < this.state.questions.length - 1) {
+      this.jumpToQuestion(this.state.activeQuestionIndex + 1);
+    } else {
+      this.returnToChapter();
+    }
+  }
+
+  public returnToChapter(): void {
+    this.state.isQuestionWalkthrough = false;
+    this.state.activeQuestionIndex = undefined;
+    this.state.questions = undefined;
+    this.state.activeMode = 'WATCH';
+    this.notify();
   }
 
   public selectNode(nodeId?: string): void {

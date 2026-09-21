@@ -25,14 +25,14 @@ Watchware is an asynchronous software-to-understanding compiler that transforms 
 | `@watchware/sandbox` | COMPLETED | Repository Workspace Subsystem with isolated ephemeral directory, path traversal safety, symlink checks, resource limits, file classifier, secret scanner & redaction engine |
 | `@watchware/analysis` | COMPLETED | Tree-sitter analyzer (TS, JS, Python, Java, Go, Rust/C#/C++/PHP plugins), multi-layered dependency graph engine, specialized domain extractors (API, Database, Config, Tests), Git history analyzer, isolated runtime analyzer, Canonical Software Knowledge Graph (21 node categories, 16 relationship categories, validation engine, 6 graph projections, relational PG storage, immutable serialization), & Provenance/Evidence Traceability engine (`Question -> Answer -> Claim -> Evidence -> Source`) |
 | `@watchware/scene` | COMPLETED | Visual Scene Graph compiler (`SceneCompiler`), strict graph validator (`SceneGraphValidator`), controlled vocabulary engine (16 finite scene types), provider-independent TTS engine (`TtsEngine`, `MockTtsProvider`, `NoAudioFallbackProvider`), & timeline sync engine |
-| `@watchware/renderer` | COMPLETED | Pure deterministic visual renderer (`SceneRenderer`, `SvgDiagramRenderer`, `CodeHighlightRenderer`), SVG architecture diagrams, HTML code panels, DOM interactive targets, golden test suite, & timeline player engine (`TimelinePlayerEngine`) |
-| `apps/web` | COMPLETED | Next.js visual player application featuring 3 primary modes (`WATCH` cinematic sequential, `READ` explanations & takeaways, `EXPLORE` free architecture inspection) with 4-region layout & entity-to-evidence binding |
+| `@watchware/renderer` | COMPLETED | Pure deterministic visual renderer (`SceneRenderer`, `SvgDiagramRenderer`, `CodeHighlightRenderer`), SVG architecture diagrams, HTML code panels, DOM interactive targets, golden test suite, timeline player engine (`TimelinePlayerEngine`) with proactive anticipated question walkthrough (`Question -> Answer -> Visual Support -> Evidence -> Takeaway`) |
+| `@watchware/core` | COMPLETED | 13-stage durable pipeline runner with checkpoint manager, resume-from-last-valid-stage, DLQ & retry policy, `PublishedSessionPublisher` content-addressable static artifact generator, and provider-agnostic idempotent `NotificationProvider` |
+| `apps/web` | COMPLETED | Next.js visual player application featuring 3 primary modes (`WATCH` cinematic sequential, `READ` explanations & takeaways, `EXPLORE` free architecture inspection), interactive chapter boundary anticipated question prompt, and dynamic route `/session/[id]` consuming standalone `PublishedSessionManifest` |
 
 ## Next Immediate Task
-Complete end-to-end multi-session deployment and pipeline verification.
+Perform end-to-end user acceptance testing across multi-repo analysis sessions.
 
 ## Last Updated
-2026-09-21
 
 
 
