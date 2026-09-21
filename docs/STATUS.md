@@ -1,0 +1,35 @@
+# Watchware System Status
+
+## Overview
+Watchware is an asynchronous software-to-understanding compiler that transforms codebases into deterministic interactive learning visual sessions.
+
+## Component Implementation Status
+
+| Component | Status | Details |
+|---|---|---|
+| Repository Architecture Docs | COMPLETED | System specs (`ARCHITECTURE.md`, `DATA_FLOW.md`, `BOUNDARIES.md`), ADRs (`ADR-001`, `ADR-002`), `README.md` |
+| Monorepo Workspace & Tooling | COMPLETED | pnpm workspace, TypeScript strict mode, ESLint, Prettier, Vitest, Playwright setup, `.gitignore` |
+| `@watchware/config` | COMPLETED | Centralized Zod-validated environment config layer (`.env.example`) |
+| `@watchware/errors` | COMPLETED | Standardized domain exception classes & error serializers |
+| `@watchware/logger` | COMPLETED | Structured JSON logger interface |
+| `@watchware/contracts` | COMPLETED | All 21 versioned cross-service Zod schemas + submission contracts + JSON Schema generator |
+| `@watchware/db` | COMPLETED | PostgreSQL relational model (20 tables, DDL statements, indexes, repositories, seed script) |
+| Control-Plane API (`apps/api`) | COMPLETED | Endpoints for repo submission, job status, stages, repos, snapshots, sessions, chapters, scenes |
+| GitHub URL Normalizer & Deduplication | COMPLETED | Normalizes GitHub URLs into `(owner, repo, ref)` and deduplicates identical snapshot submissions |
+| Auth & Scoping Boundaries | COMPLETED | Bearer token / `x-user-id` middleware & private repository scoping |
+| `apps/worker` | COMPLETED | Node.js worker entry point with graceful SIGTERM/SIGINT shutdown |
+| `apps/web` | COMPLETED | Next.js visual player UI application foundation |
+| Local Dev Infrastructure | COMPLETED | `docker-compose.yml` for PostgreSQL 16 & Redis 7 |
+| `@watchware/semantic` | PLANNED | Next task: Constrained LLM synthesizers, prompt injection guardrails |
+| `@watchware/learning` | PLANNED | Pedagogical ordering engine, chapter & concept compiler |
+| `@watchware/scene` | PLANNED | Visual scene graph compiler, timeline layout engine |
+| `@watchware/renderer` | PLANNED | Interactive web player runtime & scene execution engine |
+
+## Next Immediate Task
+Implement `@watchware/semantic` package:
+- Constrained Zod schema wrappers for domain interpretation & narrative generation.
+- Prompt injection defense wrappers around untrusted repository content.
+- Anticipated question synthesis engine.
+
+## Last Updated
+2026-09-21
