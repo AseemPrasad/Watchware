@@ -60,6 +60,10 @@ export class SymbolResolverCapability {
 
         if (targetSyms && targetSyms.length > 0) {
           const target = targetSyms[0];
+          const isAmbiguous = targetSyms.length > 1;
+          const status = isAmbiguous ? 'INFERRED' : 'RESOLVED';
+          const confidence = isAmbiguous ? 'INFERRED' : 'VERIFIED';
+
           const evidence: EvidenceRecord = {
             schemaVersion: '1.0',
             createdAt: new Date().toISOString(),
@@ -71,8 +75,8 @@ export class SymbolResolverCapability {
             endLocation: { line: call.location.line, column: call.location.column + call.calleeName.length },
             entityId: `${callerId}->${target.id}`,
             evidenceType: 'STATIC_AST',
-            confidence: 'VERIFIED',
-            description: `Cross-file call resolved: ${call.calleeName} -> ${target.qualifiedName || target.name}`,
+            confidence,
+            description: `Cross-file call resolved${isAmbiguous ? ' (inferred from ambiguous targets)' : ''}: ${call.calleeName} -> ${target.qualifiedName || target.name}`,
             snippet: `Call site for ${call.calleeName}`
           };
 
@@ -81,7 +85,7 @@ export class SymbolResolverCapability {
             targetSymbolId: target.id,
             edgeType: 'CALLS',
             evidence,
-            resolutionStatus: 'RESOLVED'
+            resolutionStatus: status
           });
         } else {
           // Explicitly track unresolved calls instead of fabricating edges
