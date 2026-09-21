@@ -10,4 +10,7 @@ export * from './extractors/java-extractor.js';
 export * from './extractors/go-extractor.js';
 export * from './plugins/plugin-interface.js';
 export * from './symbol-resolver.js';
+export * from './layered-graph-builder.js';
+export * from './topology-analyzer.js';
+export * from './monorepo-classifier.js';
 export * from './language-analyzer.js';

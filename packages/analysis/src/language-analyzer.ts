@@ -3,6 +3,7 @@ import {
   DependencyEdge,
   EvidenceRecord,
   LanguageCapability,
+  MultiLayerDependencyModel,
   ParserDiagnostic,
   SoftwareModel,
   UnresolvedReference
@@ -16,6 +17,7 @@ import { JavaExtractor } from './extractors/java-extractor.js';
 import { GoExtractor } from './extractors/go-extractor.js';
 import { FallbackExtractor, LanguagePlugin } from './plugins/plugin-interface.js';
 import { SymbolResolverCapability } from './symbol-resolver.js';
+import { LayeredGraphBuilder } from './layered-graph-builder.js';
 import { AnalysisFile } from './parser-interface.js';
 import { randomUUID } from 'crypto';
 
@@ -35,6 +37,7 @@ export interface RepositoryAnalysisResult {
   symbols: CodeSymbol[];
   dependencies: DependencyEdge[];
   unresolvedReferences: UnresolvedReference[];
+  multiLayerDependencyModel?: MultiLayerDependencyModel;
   diagnostics: ParserDiagnostic[];
   softwareModel: SoftwareModel;
 }
@@ -46,12 +49,14 @@ export class LanguageAnalyzer {
   private plugins: Map<string, LanguagePlugin> = new Map();
   private resolver: SymbolResolverCapability;
   private fallbackExtractor: FallbackExtractor;
+  private layeredGraphBuilder: LayeredGraphBuilder;
 
   constructor() {
     this.registry = new LanguageCapabilityRegistry();
     this.parser = new TreeSitterParserCapability();
     this.resolver = new SymbolResolverCapability();
     this.fallbackExtractor = new FallbackExtractor();
+    this.layeredGraphBuilder = new LayeredGraphBuilder();
 
     // Register built-in high-quality extractors
     this.extractors.push(new TypeScriptExtractor());
@@ -181,6 +186,21 @@ export class LanguageAnalyzer {
       };
     });
 
+    const multiLayerDependencyModel = this.layeredGraphBuilder.buildMultiLayerModel(
+      files,
+      {
+        version: '1.0',
+        repositoryUrl,
+        commitHash,
+        modules,
+        dependencies: resolved.dependencies,
+        unresolvedReferences: resolved.unresolvedReferences,
+        metadata: {}
+      },
+      dummyRepoId,
+      dummySnapshotId
+    );
+
     const softwareModel: SoftwareModel = {
       version: '1.0',
       repositoryUrl,
@@ -188,6 +208,7 @@ export class LanguageAnalyzer {
       modules,
       dependencies: resolved.dependencies,
       unresolvedReferences: resolved.unresolvedReferences,
+      multiLayerDependencyModel,
       metadata: {
         totalFilesAnalyzed: files.length,
         totalDiagnostics: allDiagnostics.length,
@@ -202,6 +223,7 @@ export class LanguageAnalyzer {
       symbols: resolved.symbols,
       dependencies: resolved.dependencies,
       unresolvedReferences: resolved.unresolvedReferences,
+      multiLayerDependencyModel,
       diagnostics: allDiagnostics,
       softwareModel
     };

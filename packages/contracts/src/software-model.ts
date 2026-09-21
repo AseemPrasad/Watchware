@@ -160,6 +160,99 @@ export const ModuleComponentSchema = z.object({
   evidence: EvidenceRecordSchema
 });
 
+export const DependencyLayerSchema = z.enum([
+  'FILE',
+  'MODULE',
+  'PACKAGE',
+  'SERVICE',
+  'INFRASTRUCTURE'
+]);
+
+export const DependencyTypeSchema = z.enum([
+  'IMPORT',
+  'PACKAGE_DEPENDENCY',
+  'WORKSPACE_DEPENDENCY',
+  'RUNTIME_SERVICE',
+  'BUILD_DEPENDENCY',
+  'DEPLOYMENT_DEPENDENCY'
+]);
+
+export const ComponentClassificationKindSchema = z.enum([
+  'APPLICATION',
+  'LIBRARY',
+  'SERVICE',
+  'WORKER_PROCESS',
+  'CLI_APP'
+]);
+
+export const LayeredGraphNodeSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  layer: DependencyLayerSchema,
+  path: z.string().optional(),
+  componentKind: ComponentClassificationKindSchema.optional(),
+  metadata: z.record(z.unknown()).optional()
+});
+
+export const LayeredGraphEdgeSchema = z.object({
+  sourceId: z.string().min(1),
+  targetId: z.string().min(1),
+  layer: DependencyLayerSchema,
+  dependencyType: DependencyTypeSchema,
+  evidence: EvidenceRecordSchema,
+  resolutionStatus: ResolutionStatusSchema.default('RESOLVED')
+});
+
+export const LayeredDependencyGraphSchema = z.object({
+  layer: DependencyLayerSchema,
+  nodes: z.array(LayeredGraphNodeSchema),
+  edges: z.array(LayeredGraphEdgeSchema)
+});
+
+export const StructuralObservationSchema = z.object({
+  cycles: z.array(z.object({
+    layer: DependencyLayerSchema,
+    cycleNodes: z.array(z.string())
+  })),
+  highFanInNodes: z.array(z.object({
+    nodeId: z.string().min(1),
+    layer: DependencyLayerSchema,
+    fanInCount: z.number().int().min(0)
+  })),
+  highFanOutNodes: z.array(z.object({
+    nodeId: z.string().min(1),
+    layer: DependencyLayerSchema,
+    fanOutCount: z.number().int().min(0)
+  })),
+  isolatedModules: z.array(z.string()),
+  duplicatedDependencies: z.array(z.object({
+    packageName: z.string().min(1),
+    versions: z.array(z.string())
+  })),
+  centralInfrastructureComponents: z.array(z.string()),
+  entryPoints: z.array(z.string())
+});
+
+export const ArchitecturalInferenceSchema = z.object({
+  targetId: z.string().min(1),
+  classifiedKind: ComponentClassificationKindSchema,
+  confidence: ConfidenceLevelSchema,
+  evidence: z.array(EvidenceRecordSchema),
+  reasoning: z.string().min(1)
+});
+
+export const MultiLayerDependencyModelSchema = z.object({
+  layers: z.array(LayeredDependencyGraphSchema),
+  observations: StructuralObservationSchema,
+  inferences: z.array(ArchitecturalInferenceSchema),
+  monorepoBoundaries: z.array(z.object({
+    packagePath: z.string().min(1),
+    packageName: z.string().min(1),
+    isWorkspaceRoot: z.boolean(),
+    workspaceDependencies: z.array(z.string())
+  }))
+});
+
 export const SoftwareModelSchema = z.object({
   version: z.literal('1.0'),
   repositoryUrl: z.string().url(),
@@ -167,6 +260,7 @@ export const SoftwareModelSchema = z.object({
   modules: z.array(ModuleComponentSchema),
   dependencies: z.array(DependencyEdgeSchema),
   unresolvedReferences: z.array(UnresolvedReferenceSchema).optional(),
+  multiLayerDependencyModel: MultiLayerDependencyModelSchema.optional(),
   metadata: z.record(z.unknown())
 });
 
@@ -186,4 +280,13 @@ export type TypeRelationship = z.infer<typeof TypeRelationshipSchema>;
 export type CodeSymbol = z.infer<typeof CodeSymbolSchema>;
 export type DependencyEdge = z.infer<typeof DependencyEdgeSchema>;
 export type ModuleComponent = z.infer<typeof ModuleComponentSchema>;
+export type DependencyLayer = z.infer<typeof DependencyLayerSchema>;
+export type DependencyType = z.infer<typeof DependencyTypeSchema>;
+export type ComponentClassificationKind = z.infer<typeof ComponentClassificationKindSchema>;
+export type LayeredGraphNode = z.infer<typeof LayeredGraphNodeSchema>;
+export type LayeredGraphEdge = z.infer<typeof LayeredGraphEdgeSchema>;
+export type LayeredDependencyGraph = z.infer<typeof LayeredDependencyGraphSchema>;
+export type StructuralObservation = z.infer<typeof StructuralObservationSchema>;
+export type ArchitecturalInference = z.infer<typeof ArchitecturalInferenceSchema>;
+export type MultiLayerDependencyModel = z.infer<typeof MultiLayerDependencyModelSchema>;
 export type SoftwareModel = z.infer<typeof SoftwareModelSchema>;
