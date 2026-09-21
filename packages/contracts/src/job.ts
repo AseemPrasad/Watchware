@@ -1,29 +1,39 @@
 import { z } from 'zod';
 import { BaseContractSchema } from './common.js';
 
-export const PipelineStageTypeSchema = z.enum([
-  'REPOSITORY_INGESTION',
-  'EVIDENCE_EXTRACTION',
-  'SOFTWARE_MODEL_COMPILATION',
-  'BEHAVIOR_MODEL_COMPILATION',
-  'LEARNING_MODEL_COMPILATION',
-  'SCENE_GRAPH_COMPILATION',
-  'AUDIO_ASSET_GENERATION',
-  'SESSION_PUBLICATION'
+export const DurablePipelineStageTypeSchema = z.enum([
+  'INGEST',
+  'NORMALIZE',
+  'PARSE',
+  'EXTRACT',
+  'GRAPH_BUILD',
+  'BEHAVIOR_BUILD',
+  'SEMANTIC_SYNTHESIS',
+  'LEARNING_PLAN',
+  'SCENE_COMPILE',
+  'ASSET_RENDER',
+  'VALIDATE',
+  'PUBLISH',
+  'NOTIFY'
 ]);
 
-export const StageStatusSchema = z.enum([
-  'PENDING',
+export const DurableJobStatusSchema = z.enum([
+  'QUEUED',
   'RUNNING',
   'COMPLETED',
   'FAILED',
-  'SKIPPED'
+  'CANCELLED',
+  'RETRYABLE',
+  'PERMANENTLY_FAILED'
 ]);
+
+export const PipelineStageTypeSchema = DurablePipelineStageTypeSchema;
+export const StageStatusSchema = z.enum(['PENDING', 'RUNNING', 'COMPLETED', 'FAILED', 'SKIPPED']);
 
 export const AnalysisStageSchema = BaseContractSchema.extend({
   id: z.string().uuid(),
   jobId: z.string().uuid(),
-  stageType: PipelineStageTypeSchema,
+  stageType: DurablePipelineStageTypeSchema,
   status: StageStatusSchema,
   startedAt: z.string().datetime().optional(),
   completedAt: z.string().datetime().optional(),
@@ -34,31 +44,39 @@ export const AnalysisJobSchema = BaseContractSchema.extend({
   id: z.string().uuid(),
   repositoryId: z.string().uuid(),
   snapshotId: z.string().uuid(),
-  currentStage: PipelineStageTypeSchema,
-  status: StageStatusSchema,
+  currentStage: DurablePipelineStageTypeSchema,
+  status: DurableJobStatusSchema,
   stages: z.array(AnalysisStageSchema),
-  completedStageArtifacts: z.record(z.string().url().or(z.string()))
+  completedStageArtifacts: z.record(z.string())
 });
 
 export const ArtifactSchema = BaseContractSchema.extend({
   id: z.string().uuid(),
   jobId: z.string().uuid(),
   snapshotId: z.string().uuid(),
-  stageType: PipelineStageTypeSchema,
+  stageType: DurablePipelineStageTypeSchema,
   artifactType: z.enum([
-    'EVIDENCE_JSON',
-    'SOFTWARE_MODEL_JSON',
-    'BEHAVIOR_MODEL_JSON',
-    'LEARNING_MODEL_JSON',
-    'SCENE_GRAPH_JSON',
-    'AUDIO_MP3',
-    'SESSION_JSON'
+    'INGEST_JSON',
+    'NORMALIZE_JSON',
+    'PARSE_JSON',
+    'EXTRACT_JSON',
+    'GRAPH_BUILD_JSON',
+    'BEHAVIOR_BUILD_JSON',
+    'SEMANTIC_SYNTHESIS_JSON',
+    'LEARNING_PLAN_JSON',
+    'SCENE_COMPILE_JSON',
+    'ASSET_RENDER_JSON',
+    'VALIDATE_JSON',
+    'PUBLISH_JSON',
+    'NOTIFY_JSON'
   ]),
   uri: z.string().min(1),
   sha256Checksum: z.string().min(1)
 });
 
-export type PipelineStageType = z.infer<typeof PipelineStageTypeSchema>;
+export type DurablePipelineStageType = z.infer<typeof DurablePipelineStageTypeSchema>;
+export type DurableJobStatus = z.infer<typeof DurableJobStatusSchema>;
+export type PipelineStageType = DurablePipelineStageType;
 export type StageStatus = z.infer<typeof StageStatusSchema>;
 export type AnalysisStage = z.infer<typeof AnalysisStageSchema>;
 export type AnalysisJob = z.infer<typeof AnalysisJobSchema>;

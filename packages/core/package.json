@@ -9,8 +9,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@watchware/contracts": "workspace:*",
     "@watchware/analysis": "workspace:*",
+    "@watchware/contracts": "workspace:*",
+    "@watchware/errors": "workspace:*",
     "zod": "^3.22.4"
   },
   "devDependencies": {

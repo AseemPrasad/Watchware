@@ -19,7 +19,9 @@ Watchware is an asynchronous software-to-understanding compiler that transforms 
 | Control-Plane API (`apps/api`) | COMPLETED | Endpoints for repo submission, job status, stages, repos, snapshots, sessions, chapters, scenes |
 | GitHub URL Normalizer & Deduplication | COMPLETED | Normalizes GitHub URLs into `(owner, repo, ref)` and deduplicates identical snapshot submissions |
 | Auth & Scoping Boundaries | COMPLETED | Bearer token / `x-user-id` middleware & private repository scoping |
-| `apps/worker` | COMPLETED | Node.js worker entry point with graceful SIGTERM/SIGINT shutdown |
+| 13-Stage Durable Pipeline (`@watchware/core`) | COMPLETED | `INGEST` .. `NOTIFY` stage runner with checkpoint manager, resume-from-last-valid-stage, DLQ & retry policy |
+| Pipeline Resumability Test Harness | COMPLETED | Integration test verifying failure simulation at `SCENE_COMPILE` and resume from valid `SEMANTIC_SYNTHESIS` checkpoint |
+| `apps/worker` | COMPLETED | Worker process initialized with 13-stage durable pipeline runner & concurrency pool (5 workers) |
 | `apps/web` | COMPLETED | Next.js visual player UI application foundation |
 | Local Dev Infrastructure | COMPLETED | `docker-compose.yml` for PostgreSQL 16 & Redis 7 |
 | `@watchware/semantic` | PLANNED | Next task: Constrained LLM synthesizers, prompt injection guardrails |
