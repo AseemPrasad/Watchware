@@ -1,11 +1,13 @@
 import Fastify from 'fastify';
 import { getConfig } from '@watchware/config';
 import { createLogger } from '@watchware/logger';
+import { MetricsCollector } from '@watchware/core';
 import { WatchwareDatabaseClient, seedDevelopmentDatabase } from '@watchware/db';
 import { authenticateRequest } from './middleware/auth-middleware.js';
 import { repositoryRoutes } from './routes/repositories.js';
 import { jobRoutes } from './routes/jobs.js';
 import { sessionRoutes } from './routes/sessions.js';
+import { operationsRoutes } from './routes/operations.js';
 import { WatchwareError } from '@watchware/errors';
 
 export function buildServer() {
@@ -22,6 +24,18 @@ export function buildServer() {
 
   // Global Auth Middleware
   server.addHook('onRequest', authenticateRequest);
+
+  // Request latency telemetry
+  server.addHook('onRequest', async (req) => {
+    (req as any).startTime = Date.now();
+  });
+
+  server.addHook('onResponse', async (req) => {
+    if ((req as any).startTime) {
+      const elapsed = Date.now() - (req as any).startTime;
+      MetricsCollector.getInstance().recordRequestLatency(elapsed);
+    }
+  });
 
   // Global Error Handler
   server.setErrorHandler((error, _request, reply) => {
@@ -62,6 +76,7 @@ export function buildServer() {
     await repositoryRoutes(instance, db);
     await jobRoutes(instance, db);
     await sessionRoutes(instance, db);
+    await operationsRoutes(instance, db);
   });
 
   return server;

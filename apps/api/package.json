@@ -12,6 +12,7 @@
   "dependencies": {
     "@watchware/config": "workspace:*",
     "@watchware/contracts": "workspace:*",
+    "@watchware/core": "workspace:*",
     "@watchware/db": "workspace:*",
     "@watchware/errors": "workspace:*",
     "@watchware/github": "workspace:*",

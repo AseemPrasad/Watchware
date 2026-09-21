@@ -32,6 +32,9 @@ importers:
       '@watchware/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@watchware/core':
+        specifier: workspace:*
+        version: link:../../packages/core
       '@watchware/db':
         specifier: workspace:*
         version: link:../../packages/db

@@ -5,4 +5,6 @@ export * from './durable-pipeline/durable-checkpoint-manager.js';
 export * from './durable-pipeline/durable-pipeline-runner.js';
 export * from './published-session-publisher.js';
 export * from './notification-provider.js';
+export * from './telemetry/metrics-collector.js';
+export * from './telemetry/correlation-tracer.js';
 
