@@ -253,6 +253,96 @@ export const MultiLayerDependencyModelSchema = z.object({
   }))
 });
 
+export const ApiProtocolSchema = z.enum([
+  'REST',
+  'GRAPHQL',
+  'GRPC',
+  'WEBSOCKET',
+  'EVENT_PUBSUB'
+]);
+
+export const ApiEndpointSchema = z.object({
+  id: z.string().min(1),
+  protocol: ApiProtocolSchema,
+  httpMethod: z.string().optional(),
+  path: z.string().min(1),
+  filePath: z.string().min(1),
+  controllerSymbolId: z.string().optional(),
+  serviceSymbolId: z.string().optional(),
+  validationSymbolId: z.string().optional(),
+  persistenceSymbolId: z.string().optional(),
+  evidence: EvidenceRecordSchema
+});
+
+export const DatabaseRelationshipConfidenceSchema = z.enum([
+  'DECLARED_RELATIONSHIP',
+  'STATIC_USAGE',
+  'INFERRED_RELATIONSHIP',
+  'RUNTIME_OBSERVED'
+]);
+
+export const DatabaseColumnSchema = z.object({
+  name: z.string().min(1),
+  type: z.string().min(1),
+  isPrimaryKey: z.boolean(),
+  isNullable: z.boolean(),
+  referencesTable: z.string().optional(),
+  referencesColumn: z.string().optional()
+});
+
+export const DatabaseTableSchema = z.object({
+  tableName: z.string().min(1),
+  filePath: z.string().min(1),
+  columns: z.array(DatabaseColumnSchema),
+  relationshipConfidence: DatabaseRelationshipConfidenceSchema,
+  evidence: EvidenceRecordSchema
+});
+
+export const DatabaseOperationSchema = z.object({
+  tableName: z.string().min(1),
+  operationType: z.enum(['READ', 'WRITE']),
+  filePath: z.string().min(1),
+  location: SourceLocationSchema,
+  evidence: EvidenceRecordSchema
+});
+
+export const ConfigurationRecordSchema = z.object({
+  key: z.string().min(1),
+  valueSnippet: z.string().optional(),
+  filePath: z.string().min(1),
+  isSecret: z.boolean(),
+  redactedValue: z.string().optional(),
+  isFeatureFlag: z.boolean(),
+  serviceEndpoint: z.string().optional(),
+  evidence: EvidenceRecordSchema
+});
+
+export const TestLinkStatusSchema = z.enum([
+  'DOCUMENTED',
+  'STATICALLY_LINKED_TO_TEST',
+  'RUNTIME_COVERED',
+  'NOT_DETERMINED'
+]);
+
+export const TestCaseSchema = z.object({
+  id: z.string().min(1),
+  suiteName: z.string().min(1),
+  testName: z.string().min(1),
+  filePath: z.string().min(1),
+  isIntegrationTest: z.boolean(),
+  symbolsUnderTest: z.array(z.string()),
+  linkStatus: TestLinkStatusSchema,
+  evidence: EvidenceRecordSchema
+});
+
+export const SpecializedDomainAnalysisModelSchema = z.object({
+  apiEndpoints: z.array(ApiEndpointSchema),
+  databaseTables: z.array(DatabaseTableSchema),
+  databaseOperations: z.array(DatabaseOperationSchema),
+  configurations: z.array(ConfigurationRecordSchema),
+  testCases: z.array(TestCaseSchema)
+});
+
 export const SoftwareModelSchema = z.object({
   version: z.literal('1.0'),
   repositoryUrl: z.string().url(),
@@ -261,6 +351,7 @@ export const SoftwareModelSchema = z.object({
   dependencies: z.array(DependencyEdgeSchema),
   unresolvedReferences: z.array(UnresolvedReferenceSchema).optional(),
   multiLayerDependencyModel: MultiLayerDependencyModelSchema.optional(),
+  specializedDomainModel: SpecializedDomainAnalysisModelSchema.optional(),
   metadata: z.record(z.unknown())
 });
 
@@ -289,4 +380,15 @@ export type LayeredDependencyGraph = z.infer<typeof LayeredDependencyGraphSchema
 export type StructuralObservation = z.infer<typeof StructuralObservationSchema>;
 export type ArchitecturalInference = z.infer<typeof ArchitecturalInferenceSchema>;
 export type MultiLayerDependencyModel = z.infer<typeof MultiLayerDependencyModelSchema>;
+
+export type ApiProtocol = z.infer<typeof ApiProtocolSchema>;
+export type ApiEndpoint = z.infer<typeof ApiEndpointSchema>;
+export type DatabaseRelationshipConfidence = z.infer<typeof DatabaseRelationshipConfidenceSchema>;
+export type DatabaseColumn = z.infer<typeof DatabaseColumnSchema>;
+export type DatabaseTable = z.infer<typeof DatabaseTableSchema>;
+export type DatabaseOperation = z.infer<typeof DatabaseOperationSchema>;
+export type ConfigurationRecord = z.infer<typeof ConfigurationRecordSchema>;
+export type TestLinkStatus = z.infer<typeof TestLinkStatusSchema>;
+export type TestCase = z.infer<typeof TestCaseSchema>;
+export type SpecializedDomainAnalysisModel = z.infer<typeof SpecializedDomainAnalysisModelSchema>;
 export type SoftwareModel = z.infer<typeof SoftwareModelSchema>;

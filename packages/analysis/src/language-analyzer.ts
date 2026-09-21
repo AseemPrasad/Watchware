@@ -6,6 +6,7 @@ import {
   MultiLayerDependencyModel,
   ParserDiagnostic,
   SoftwareModel,
+  SpecializedDomainAnalysisModel,
   UnresolvedReference
 } from '@watchware/contracts';
 import { LanguageCapabilityRegistry } from './language-registry.js';
@@ -15,6 +16,10 @@ import { TypeScriptExtractor } from './extractors/typescript-extractor.js';
 import { PythonExtractor } from './extractors/python-extractor.js';
 import { JavaExtractor } from './extractors/java-extractor.js';
 import { GoExtractor } from './extractors/go-extractor.js';
+import { ApiExtractor } from './extractors/api-extractor.js';
+import { DatabaseExtractor } from './extractors/database-extractor.js';
+import { ConfigurationExtractor } from './extractors/config-extractor.js';
+import { TestExtractor } from './extractors/test-extractor.js';
 import { FallbackExtractor, LanguagePlugin } from './plugins/plugin-interface.js';
 import { SymbolResolverCapability } from './symbol-resolver.js';
 import { LayeredGraphBuilder } from './layered-graph-builder.js';
@@ -38,6 +43,7 @@ export interface RepositoryAnalysisResult {
   dependencies: DependencyEdge[];
   unresolvedReferences: UnresolvedReference[];
   multiLayerDependencyModel?: MultiLayerDependencyModel;
+  specializedDomainModel?: SpecializedDomainAnalysisModel;
   diagnostics: ParserDiagnostic[];
   softwareModel: SoftwareModel;
 }
@@ -50,6 +56,11 @@ export class LanguageAnalyzer {
   private resolver: SymbolResolverCapability;
   private fallbackExtractor: FallbackExtractor;
   private layeredGraphBuilder: LayeredGraphBuilder;
+
+  private apiExtractor = new ApiExtractor();
+  private databaseExtractor = new DatabaseExtractor();
+  private configExtractor = new ConfigurationExtractor();
+  private testExtractor = new TestExtractor();
 
   constructor() {
     this.registry = new LanguageCapabilityRegistry();
@@ -201,6 +212,20 @@ export class LanguageAnalyzer {
       dummySnapshotId
     );
 
+    // 6. Extract Specialized Domains (API, Database, Configuration, Tests)
+    const apiEndpoints = this.apiExtractor.extractEndpoints(files, resolved.symbols, dummyRepoId, dummySnapshotId);
+    const dbExtraction = this.databaseExtractor.extractDatabaseSchema(files, dummyRepoId, dummySnapshotId);
+    const configurations = this.configExtractor.extractConfigurations(files, dummyRepoId, dummySnapshotId);
+    const testCases = this.testExtractor.extractTests(files, resolved.symbols, dummyRepoId, dummySnapshotId);
+
+    const specializedDomainModel: SpecializedDomainAnalysisModel = {
+      apiEndpoints,
+      databaseTables: dbExtraction.tables,
+      databaseOperations: dbExtraction.operations,
+      configurations,
+      testCases
+    };
+
     const softwareModel: SoftwareModel = {
       version: '1.0',
       repositoryUrl,
@@ -209,6 +234,7 @@ export class LanguageAnalyzer {
       dependencies: resolved.dependencies,
       unresolvedReferences: resolved.unresolvedReferences,
       multiLayerDependencyModel,
+      specializedDomainModel,
       metadata: {
         totalFilesAnalyzed: files.length,
         totalDiagnostics: allDiagnostics.length,
@@ -224,6 +250,7 @@ export class LanguageAnalyzer {
       dependencies: resolved.dependencies,
       unresolvedReferences: resolved.unresolvedReferences,
       multiLayerDependencyModel,
+      specializedDomainModel,
       diagnostics: allDiagnostics,
       softwareModel
     };
