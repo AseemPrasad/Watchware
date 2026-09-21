@@ -1,13 +1,17 @@
 import { z } from 'zod';
-import { BaseContractSchema } from './common.js';
+import { BaseContractSchema, ConfidenceLevelSchema } from './common.js';
 import { EvidenceRecordSchema } from './evidence.js';
 
 export const BusinessConceptSchema = BaseContractSchema.extend({
-  id: z.string().uuid(),
-  snapshotId: z.string().uuid(),
+  id: z.string().min(1),
+  snapshotId: z.string().min(1),
   domainName: z.string().min(1),
   description: z.string().min(1),
-  associatedEntityIds: z.array(z.string())
+  relatedEntities: z.array(z.string()),
+  relatedFlows: z.array(z.string()),
+  evidence: z.array(EvidenceRecordSchema),
+  confidence: ConfidenceLevelSchema.default('VERIFIED'),
+  associatedEntityIds: z.array(z.string()).optional()
 });
 
 export const QuestionSchema = BaseContractSchema.extend({

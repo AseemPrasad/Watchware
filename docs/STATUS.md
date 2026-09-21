@@ -26,18 +26,18 @@ Watchware is an asynchronous software-to-understanding compiler that transforms 
 | `@watchware/analysis` | COMPLETED | Tree-sitter analyzer (TS, JS, Python, Java, Go, Rust/C#/C++/PHP plugins), multi-layered dependency graph engine, specialized domain extractors (API, Database, Config, Tests), Git history analyzer, isolated runtime analyzer, Canonical Software Knowledge Graph (21 node categories, 16 relationship categories, validation engine, 6 graph projections, relational PG storage, immutable serialization), & Provenance/Evidence Traceability engine (`Question -> Answer -> Claim -> Evidence -> Source`) |
 | `apps/web` | COMPLETED | Next.js visual player UI application foundation |
 | Local Dev Infrastructure | COMPLETED | `docker-compose.yml` for PostgreSQL 16 & Redis 7 |
-| `@watchware/semantic` | PLANNED | Next task: Constrained LLM synthesizers, prompt injection guardrails |
-| `@watchware/learning` | PLANNED | Pedagogical ordering engine, chapter & concept compiler |
+| `@watchware/semantic` | COMPLETED | Provider-independent LLM abstraction (`SemanticProvider`, `MockSemanticProvider`), prompt injection defense (`PromptSanitizer` with `<UNTRUSTED_REPOSITORY_DATA>` delimiting), request hashing, strict metadata tracking (input/output hashes, token/cost tracking), & evidence-grounded `SemanticCompiler` mapping business concepts to technical evidence |
+| `@watchware/learning` | PLANNED | Next task: Pedagogical ordering engine, chapter & concept compiler |
 | `@watchware/scene` | PLANNED | Visual scene graph compiler, timeline layout engine |
 | `@watchware/renderer` | PLANNED | Interactive web player runtime & scene execution engine |
 
 ## Next Immediate Task
-Implement `@watchware/semantic` package:
-- Constrained Zod schema wrappers for domain interpretation & narrative generation.
-- Prompt injection defense wrappers around untrusted repository content.
-- Anticipated question synthesis engine.
+Implement `@watchware/learning` package:
+- Pedagogical ordering engine, chapter & concept compiler.
+- Anticipated question synthesizer.
 
 ## Last Updated
 2026-09-21
+
 
 
