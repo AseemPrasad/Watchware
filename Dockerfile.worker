@@ -1,0 +1,16 @@
+# Dockerfile for Watchware Asynchronous Background Worker
+FROM node:20-alpine AS base
+WORKDIR /app
+RUN npm install -g pnpm
+
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
+COPY packages ./packages
+COPY apps ./apps
+
+RUN pnpm install --frozen-lockfile
+RUN pnpm run build
+
+HEALTHCHECK --interval=15s --timeout=5s --retries=3 \
+  CMD node -e "process.exit(0)" || exit 1
+
+CMD ["node", "apps/worker/dist/index.js"]

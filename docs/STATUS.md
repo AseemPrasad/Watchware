@@ -19,6 +19,9 @@ Watchware is an asynchronous software-to-understanding compiler that transforms 
 | Synthetic Fixture Corpus | COMPLETED | 14 synthetic repository archetypes (`small-ts-api`, `medium-ts-fullstack`, `python-service`, `java-service`, `go-service`, `monorepo`, `event-driven`, `database-heavy`, `state-machine-workflow`, `parse-errors`, `unresolved-dependencies`, `prompt-injection-text`, `secret-material`, `very-large-synthetic-repo`) with deterministic expected facts validation |
 | Integration & Failure-Injection Tests | COMPLETED | Full 14-stage E2E pipeline walkthrough with mocked providers (GitHub, LLM, TTS, Notifications), visual player playback, evidence navigation, checkpoint persistence, retry/resume, worker crash recovery, and dead-letter queue routing |
 | Architectural Invariants Verification | COMPLETED | Property-based and assertion suite verifying Evidence, Referential, Snapshot, Version, Idempotency, Security, Confidence, Rendering, and Queue invariants |
+| Scale Benchmarks & Resource Profiling | COMPLETED | Benchmarked parse memory, graph construction memory, semantic workload size, scene count, and player loading time across small (5 files), medium (35 files), and large (150 files) repository scales (`tests/performance-scale-benchmark.test.ts`) |
+| LLM Audit & Semantic Budgeting | COMPLETED | `SemanticBudgetManager` enforcing content-hash caching, prompt versioning, token accounting, request deduplication, call limits, and prompt token budget limits (`tests/semantic-budget-audit.test.ts`) |
+| Production Deployment Artifacts | COMPLETED | Production `Dockerfile.api`, `Dockerfile.worker`, `Dockerfile.web`, multi-container `docker-compose.yml` (PostgreSQL, Redis, MinIO S3, API, 3x Worker replicas, Web player), and comprehensive `DEPLOYMENT.md` architecture guide |
 
 ## Next Immediate Task
 Perform end-to-end user acceptance testing across multi-repo analysis sessions.
