@@ -343,6 +343,63 @@ export const SpecializedDomainAnalysisModelSchema = z.object({
   testCases: z.array(TestCaseSchema)
 });
 
+export const GitCommitKindSchema = z.enum([
+  'FEATURE_INTRO',
+  'BUG_FIX',
+  'REFACTOR',
+  'DOCUMENTATION',
+  'CHORE',
+  'UNKNOWN'
+]);
+
+export const GitAuthorSchema = z.object({
+  name: z.string().min(1),
+  email: z.string().min(1)
+});
+
+export const GitCommitRecordSchema = z.object({
+  sha: z.string().min(1),
+  author: GitAuthorSchema,
+  timestamp: z.string().min(1),
+  message: z.string().min(1),
+  commitKind: GitCommitKindSchema,
+  filesModified: z.array(z.string()),
+  additions: z.number().int().min(0),
+  deletions: z.number().int().min(0),
+  evidence: EvidenceRecordSchema
+});
+
+export const GitFileChurnSchema = z.object({
+  filePath: z.string().min(1),
+  commitCount: z.number().int().min(0),
+  totalAdditions: z.number().int().min(0),
+  totalDeletions: z.number().int().min(0),
+  renameHistory: z.array(z.object({
+    oldPath: z.string().min(1),
+    newPath: z.string().min(1),
+    commitSha: z.string().min(1)
+  }))
+});
+
+export const GitSymbolEvolutionSchema = z.object({
+  symbolId: z.string().min(1),
+  symbolName: z.string().min(1),
+  action: z.enum(['INTRODUCED', 'REMOVED', 'MODIFIED']),
+  commitSha: z.string().min(1),
+  timestamp: z.string().min(1),
+  evidence: EvidenceRecordSchema
+});
+
+export const GitHistoryAnalysisModelSchema = z.object({
+  version: z.literal('1.0'),
+  commits: z.array(GitCommitRecordSchema),
+  fileChurn: z.array(GitFileChurnSchema),
+  symbolEvolution: z.array(GitSymbolEvolutionSchema),
+  branches: z.array(z.string()),
+  tags: z.array(z.string()),
+  totalCommitsAnalyzed: z.number().int().min(0)
+});
+
 export const SoftwareModelSchema = z.object({
   version: z.literal('1.0'),
   repositoryUrl: z.string().url(),
@@ -352,6 +409,7 @@ export const SoftwareModelSchema = z.object({
   unresolvedReferences: z.array(UnresolvedReferenceSchema).optional(),
   multiLayerDependencyModel: MultiLayerDependencyModelSchema.optional(),
   specializedDomainModel: SpecializedDomainAnalysisModelSchema.optional(),
+  gitHistoryModel: GitHistoryAnalysisModelSchema.optional(),
   metadata: z.record(z.unknown())
 });
 
@@ -391,4 +449,11 @@ export type ConfigurationRecord = z.infer<typeof ConfigurationRecordSchema>;
 export type TestLinkStatus = z.infer<typeof TestLinkStatusSchema>;
 export type TestCase = z.infer<typeof TestCaseSchema>;
 export type SpecializedDomainAnalysisModel = z.infer<typeof SpecializedDomainAnalysisModelSchema>;
+
+export type GitCommitKind = z.infer<typeof GitCommitKindSchema>;
+export type GitAuthor = z.infer<typeof GitAuthorSchema>;
+export type GitCommitRecord = z.infer<typeof GitCommitRecordSchema>;
+export type GitFileChurn = z.infer<typeof GitFileChurnSchema>;
+export type GitSymbolEvolution = z.infer<typeof GitSymbolEvolutionSchema>;
+export type GitHistoryAnalysisModel = z.infer<typeof GitHistoryAnalysisModelSchema>;
 export type SoftwareModel = z.infer<typeof SoftwareModelSchema>;

@@ -2,6 +2,7 @@ import {
   CodeSymbol,
   DependencyEdge,
   EvidenceRecord,
+  GitHistoryAnalysisModel,
   LanguageCapability,
   MultiLayerDependencyModel,
   ParserDiagnostic,
@@ -20,6 +21,7 @@ import { ApiExtractor } from './extractors/api-extractor.js';
 import { DatabaseExtractor } from './extractors/database-extractor.js';
 import { ConfigurationExtractor } from './extractors/config-extractor.js';
 import { TestExtractor } from './extractors/test-extractor.js';
+import { GitHistoryAnalyzer, RawGitCommitInput } from './git-history-analyzer.js';
 import { FallbackExtractor, LanguagePlugin } from './plugins/plugin-interface.js';
 import { SymbolResolverCapability } from './symbol-resolver.js';
 import { LayeredGraphBuilder } from './layered-graph-builder.js';
@@ -44,6 +46,7 @@ export interface RepositoryAnalysisResult {
   unresolvedReferences: UnresolvedReference[];
   multiLayerDependencyModel?: MultiLayerDependencyModel;
   specializedDomainModel?: SpecializedDomainAnalysisModel;
+  gitHistoryModel?: GitHistoryAnalysisModel;
   diagnostics: ParserDiagnostic[];
   softwareModel: SoftwareModel;
 }
@@ -61,6 +64,7 @@ export class LanguageAnalyzer {
   private databaseExtractor = new DatabaseExtractor();
   private configExtractor = new ConfigurationExtractor();
   private testExtractor = new TestExtractor();
+  private gitHistoryAnalyzer = new GitHistoryAnalyzer();
 
   constructor() {
     this.registry = new LanguageCapabilityRegistry();
@@ -150,7 +154,13 @@ export class LanguageAnalyzer {
   public analyzeRepository(
     files: AnalysisFile[],
     repositoryUrl: string = 'https://github.com/watchware/demo',
-    commitHash: string = '0000000000000000000000000000000000000000'
+    commitHash: string = '0000000000000000000000000000000000000000',
+    options?: {
+      enableGitHistory?: boolean;
+      commits?: RawGitCommitInput[];
+      branches?: string[];
+      tags?: string[];
+    }
   ): RepositoryAnalysisResult {
     const fileResults: FileAnalysisResult[] = [];
     const allDiagnostics: ParserDiagnostic[] = [];
@@ -226,6 +236,19 @@ export class LanguageAnalyzer {
       testCases
     };
 
+    // 7. Optional Git History Analysis
+    let gitHistoryModel: GitHistoryAnalysisModel | undefined;
+    if (options?.enableGitHistory && options.commits) {
+      gitHistoryModel = this.gitHistoryAnalyzer.analyzeGitHistory(
+        options.commits,
+        resolved.symbols,
+        options.branches,
+        options.tags,
+        dummyRepoId,
+        dummySnapshotId
+      );
+    }
+
     const softwareModel: SoftwareModel = {
       version: '1.0',
       repositoryUrl,
@@ -235,10 +258,12 @@ export class LanguageAnalyzer {
       unresolvedReferences: resolved.unresolvedReferences,
       multiLayerDependencyModel,
       specializedDomainModel,
+      gitHistoryModel,
       metadata: {
         totalFilesAnalyzed: files.length,
         totalDiagnostics: allDiagnostics.length,
-        hasParseErrors: allDiagnostics.some((d) => d.severity === 'ERROR')
+        hasParseErrors: allDiagnostics.some((d) => d.severity === 'ERROR'),
+        hasGitHistory: Boolean(gitHistoryModel)
       }
     };
 
@@ -251,6 +276,7 @@ export class LanguageAnalyzer {
       unresolvedReferences: resolved.unresolvedReferences,
       multiLayerDependencyModel,
       specializedDomainModel,
+      gitHistoryModel,
       diagnostics: allDiagnostics,
       softwareModel
     };
