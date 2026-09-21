@@ -1,26 +1,9 @@
 import { z } from 'zod';
 import { EvidenceRecordSchema } from './evidence.js';
 import { ConfidenceLevelSchema } from './common.js';
+import { SoftwareEntityKindSchema } from './software.js';
 
-export const SymbolKindSchema = z.enum([
-  'FILE',
-  'MODULE',
-  'FUNCTION',
-  'METHOD',
-  'CLASS',
-  'INTERFACE',
-  'TYPE_ALIAS',
-  'VARIABLE',
-  'CONSTANT',
-  'DECORATOR',
-  'ANNOTATION',
-  'STRUCT',
-  'ENUM',
-  'PACKAGE',
-  'ENDPOINT',
-  'DATABASE_TABLE',
-  'DATABASE_COLUMN'
-]);
+export const SymbolKindSchema = SoftwareEntityKindSchema;
 
 export const ResolutionStatusSchema = z.enum([
   'DIRECTLY_VERIFIED',

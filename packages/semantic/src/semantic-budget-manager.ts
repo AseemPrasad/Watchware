@@ -5,7 +5,9 @@ import {
   SemanticProvider
 } from './provider-interface.js';
 import { PromptSanitizer } from './prompt-sanitizer.js';
-import { MetricsCollector } from '../../core/src/telemetry/metrics-collector.js';
+export interface TelemetryRecordCallback {
+  recordLlmUsage(latencyMs: number, promptTokens?: number, completionTokens?: number): void;
+}
 
 export interface SemanticBudgetConfig {
   maxPromptTokensPerJob: number;
@@ -31,7 +33,6 @@ export class SemanticBudgetManager {
   private totalCalls = 0;
   private cache = new Map<string, SemanticAnalysisResponse>();
   private sanitizer = new PromptSanitizer();
-  private metricsCollector = MetricsCollector.getInstance();
 
   constructor(
     public config: SemanticBudgetConfig = {
@@ -61,7 +62,7 @@ export class SemanticBudgetManager {
   public async executeBudgetedTask(
     provider: SemanticProvider,
     request: SemanticAnalysisRequest,
-    options?: { forceBypassCache?: boolean }
+    options?: { forceBypassCache?: boolean; telemetryCallback?: TelemetryRecordCallback }
   ): Promise<SemanticAnalysisResponse> {
     // 1. Enforce max calls limit
     if (this.totalCalls >= this.config.maxCallsPerJob) {
@@ -102,7 +103,9 @@ export class SemanticBudgetManager {
     this.completionTokensUsed += completionTokens;
     this.totalCalls++;
 
-    this.metricsCollector.recordLlmUsage(latencyMs, promptTokens, completionTokens);
+    if (options?.telemetryCallback) {
+      options.telemetryCallback.recordLlmUsage(latencyMs, promptTokens, completionTokens);
+    }
 
     // 7. Store in Cache
     this.cache.set(cacheKey, response);

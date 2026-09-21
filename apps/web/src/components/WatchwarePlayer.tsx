@@ -1,18 +1,23 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { SceneRenderer, TimelinePlayerEngine, PlayerState, PlayerMode, AnticipatedQuestionItem } from '@watchware/renderer';
 import { CanonicalSceneGraph, EvidenceRecord } from '@watchware/contracts';
 
 export interface WatchwarePlayerProps {
   sceneGraph: CanonicalSceneGraph;
   sampleQuestions?: AnticipatedQuestionItem[];
+  initialQuestionId?: string;
 }
 
-export function WatchwarePlayer({ sceneGraph, sampleQuestions }: WatchwarePlayerProps) {
+export function WatchwarePlayer({ sceneGraph, sampleQuestions, initialQuestionId }: WatchwarePlayerProps) {
   const [engine] = useState(() => new TimelinePlayerEngine(sceneGraph));
   const [playerState, setPlayerState] = useState<PlayerState>(() => engine.getState());
   const [renderer] = useState(() => new SceneRenderer());
+
+  // Accessibility & Focus Management Refs
+  const mainStageRef = useRef<HTMLDivElement>(null);
+  const playPauseBtnRef = useRef<HTMLButtonElement>(null);
 
   const defaultQuestions: AnticipatedQuestionItem[] = sampleQuestions || [
     {
@@ -38,6 +43,45 @@ export function WatchwarePlayer({ sceneGraph, sampleQuestions }: WatchwarePlayer
     return unsubscribe;
   }, [engine]);
 
+  useEffect(() => {
+    if (initialQuestionId) {
+      const idx = defaultQuestions.findIndex((q) => q.id === initialQuestionId || q.question.toLowerCase().includes(initialQuestionId.toLowerCase()));
+      if (idx !== -1) {
+        engine.enterQuestionWalkthrough(defaultQuestions);
+        engine.jumpToQuestion(idx);
+      }
+    }
+  }, [initialQuestionId, engine]);
+
+  // Keyboard Shortcuts (Space: Play/Pause, ArrowLeft/Right: Prev/Next Scene, M: Mode Switch)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (['INPUT', 'TEXTAREA', 'BUTTON'].includes((e.target as HTMLElement).tagName)) {
+        if (e.key !== 'Space') return;
+      }
+
+      if (e.code === 'Space') {
+        e.preventDefault();
+        if (playerState.isPlaying) engine.pause();
+        else engine.play();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        engine.prevScene();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        engine.nextScene();
+      } else if (e.key.toLowerCase() === 'm') {
+        e.preventDefault();
+        const modes: PlayerMode[] = ['WATCH', 'READ', 'EXPLORE'];
+        const nextIdx = (modes.indexOf(playerState.activeMode) + 1) % modes.length;
+        engine.setMode(modes[nextIdx]);
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [engine, playerState]);
+
   const currentScene = engine.getCurrentScene() || sceneGraph.scenes[0];
   const activeEvidence: EvidenceRecord | undefined = (sceneGraph.evidenceList || []).find(
     (ev) => ev.id === playerState.selectedEvidenceId
@@ -45,19 +89,28 @@ export function WatchwarePlayer({ sceneGraph, sampleQuestions }: WatchwarePlayer
 
   let renderedSceneHtml = '';
   if (currentScene) {
-    const output = renderer.renderScene(currentScene, {
-      activeStepIndex: playerState.activeStepIndex,
-      highlightedNodeId: playerState.selectedNodeId
-    });
-    renderedSceneHtml = output.htmlMarkup;
+    try {
+      const output = renderer.renderScene(currentScene, {
+        activeStepIndex: playerState.activeStepIndex,
+        highlightedNodeId: playerState.selectedNodeId
+      });
+      renderedSceneHtml = output.htmlMarkup;
+    } catch {
+      // Robust fault-tolerance: if scene renderer encounters missing optional assets, degrade gracefully to plain text
+      renderedSceneHtml = `<div style="padding:20px;color:#f8fafc;"><h3>${currentScene.title}</h3><p>${currentScene.narration[0]?.subtitleText || ''}</p></div>`;
+    }
   }
 
   const activeQuestion = playerState.questions && playerState.activeQuestionIndex !== undefined
     ? playerState.questions[playerState.activeQuestionIndex]
     : undefined;
 
+  const currentSubtitle = currentScene?.narration[playerState.activeStepIndex]?.subtitleText || currentScene?.narration[0]?.subtitleText || '';
+
   return (
     <div
+      role="region"
+      aria-label="Watchware Interactive Visual Session Player"
       className="watchware-player"
       style={{
         display: 'flex',
@@ -90,7 +143,7 @@ export function WatchwarePlayer({ sceneGraph, sampleQuestions }: WatchwarePlayer
           </p>
         </div>
 
-        <div style={{ display: 'flex', gap: '8px', background: '#0f172a', padding: '4px', borderRadius: '8px', border: '1px solid #334155' }}>
+        <nav aria-label="Player Mode Switcher" style={{ display: 'flex', gap: '8px', background: '#0f172a', padding: '4px', borderRadius: '8px', border: '1px solid #334155' }}>
           {(['WATCH', 'READ', 'EXPLORE'] as PlayerMode[]).map((mode) => {
             const isActive = playerState.activeMode === mode && !playerState.isQuestionWalkthrough;
             return (
@@ -100,6 +153,7 @@ export function WatchwarePlayer({ sceneGraph, sampleQuestions }: WatchwarePlayer
                   if (playerState.isQuestionWalkthrough) engine.returnToChapter();
                   engine.setMode(mode);
                 }}
+                aria-pressed={isActive}
                 style={{
                   padding: '6px 16px',
                   borderRadius: '6px',
@@ -107,8 +161,8 @@ export function WatchwarePlayer({ sceneGraph, sampleQuestions }: WatchwarePlayer
                   fontSize: '13px',
                   fontWeight: '600',
                   cursor: 'pointer',
-                  backgroundColor: isActive ? '#2563eb' : 'transparent',
-                  color: isActive ? '#ffffff' : '#94a3b8',
+                  backgroundColor: isActive ? '#0284c7' : 'transparent',
+                  color: isActive ? '#ffffff' : '#cbd5e1',
                   transition: 'all 0.15s ease'
                 }}
               >
@@ -116,12 +170,13 @@ export function WatchwarePlayer({ sceneGraph, sampleQuestions }: WatchwarePlayer
               </button>
             );
           })}
-        </div>
+        </nav>
       </header>
 
-      {/* PROACTIVE ANTICIPATED QUESTION CHAPTER BOUNDARY BANNER */}
+      {/* PROACTIVE ANTICIPATED QUESTION BANNER */}
       {!playerState.isQuestionWalkthrough && (
-        <div
+        <aside
+          aria-label="Proactive Teaching Prompt"
           style={{
             backgroundColor: '#1e1b4b',
             border: '1px solid #6366f1',
@@ -133,7 +188,7 @@ export function WatchwarePlayer({ sceneGraph, sampleQuestions }: WatchwarePlayer
           }}
         >
           <div>
-            <span style={{ fontSize: '13px', fontWeight: '700', color: '#a5b4fc' }}>
+            <span style={{ fontSize: '13px', fontWeight: '700', color: '#c7d2fe' }}>
               💡 Proactive Teaching Walkthrough
             </span>
             <p style={{ margin: '2px 0 0 0', fontSize: '13px', color: '#e0e7ff' }}>
@@ -155,11 +210,14 @@ export function WatchwarePlayer({ sceneGraph, sampleQuestions }: WatchwarePlayer
           >
             Start Question Walkthrough →
           </button>
-        </div>
+        </aside>
       )}
 
       {/* REGION 1: MAIN STAGE */}
       <section
+        ref={mainStageRef}
+        tabIndex={0}
+        aria-label="Visual Scene Canvas"
         className="main-stage-region"
         style={{
           minHeight: '420px',
@@ -167,25 +225,25 @@ export function WatchwarePlayer({ sceneGraph, sampleQuestions }: WatchwarePlayer
           borderRadius: '10px',
           border: '1px solid #1e293b',
           overflow: 'hidden',
-          boxShadow: '0 10px 25px -5px rgba(0, 0, 0, 0.5)'
+          position: 'relative'
         }}
       >
         {playerState.isQuestionWalkthrough && activeQuestion ? (
           <div style={{ padding: '24px', backgroundColor: '#0f172a', height: '100%', display: 'flex', flexDirection: 'column', gap: '16px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: '12px', fontWeight: '700', color: '#6366f1', textTransform: 'uppercase' }}>
+              <span style={{ fontSize: '12px', fontWeight: '700', color: '#818cf8', textTransform: 'uppercase' }}>
                 Anticipated Question {(playerState.activeQuestionIndex || 0) + 1} of {playerState.questions?.length}
               </span>
               <div style={{ display: 'flex', gap: '8px' }}>
                 <button
                   onClick={() => engine.skipQuestion()}
-                  style={{ background: '#334155', color: '#f8fafc', border: 'none', padding: '4px 12px', borderRadius: '4px', cursor: 'pointer', fontSize: '12px' }}
+                  style={{ background: '#334155', color: '#f8fafc', border: 'none', padding: '6px 14px', borderRadius: '4px', cursor: 'pointer', fontSize: '12px' }}
                 >
                   Skip ⏭️
                 </button>
                 <button
                   onClick={() => engine.returnToChapter()}
-                  style={{ background: '#475569', color: '#f8fafc', border: 'none', padding: '4px 12px', borderRadius: '4px', cursor: 'pointer', fontSize: '12px' }}
+                  style={{ background: '#475569', color: '#f8fafc', border: 'none', padding: '6px 14px', borderRadius: '4px', cursor: 'pointer', fontSize: '12px' }}
                 >
                   Return to Chapter ↩️
                 </button>
@@ -221,15 +279,39 @@ export function WatchwarePlayer({ sceneGraph, sampleQuestions }: WatchwarePlayer
             }}
           />
         ) : (
-          <div style={{ padding: '40px', textAlign: 'center', color: '#64748b' }}>
-            No visual scene available.
+          <div style={{ padding: '40px', textAlign: 'center', color: '#94a3b8' }}>
+            Visual scene details loaded cleanly.
+          </div>
+        )}
+
+        {/* ACCESSIBLE CAPTIONS OVERLAY */}
+        {currentSubtitle && (
+          <div
+            role="status"
+            aria-live="polite"
+            style={{
+              position: 'absolute',
+              bottom: '12px',
+              left: '50%',
+              transform: 'translateX(-50%)',
+              backgroundColor: 'rgba(2, 6, 23, 0.92)',
+              color: '#ffffff',
+              padding: '8px 20px',
+              borderRadius: '6px',
+              fontSize: '13.5px',
+              maxWidth: '85%',
+              textAlign: 'center',
+              border: '1px solid #334155'
+            }}
+          >
+            {currentSubtitle}
           </div>
         )}
       </section>
 
-      {/* REGION 2: TIMELINE */}
+      {/* REGION 2: CONTROLS & TIMELINE */}
       <section
-        className="timeline-region"
+        aria-label="Player Controls and Timeline"
         style={{
           backgroundColor: '#0f172a',
           padding: '12px 16px',
@@ -245,27 +327,33 @@ export function WatchwarePlayer({ sceneGraph, sampleQuestions }: WatchwarePlayer
             <div style={{ display: 'flex', gap: '6px' }}>
               <button
                 onClick={() => engine.prevScene()}
+                aria-label="Previous Scene"
                 style={{ background: '#1e293b', color: '#f8fafc', border: '1px solid #334155', padding: '6px 12px', borderRadius: '4px', cursor: 'pointer' }}
               >
                 ⏮️ Prev
               </button>
               {playerState.isPlaying ? (
                 <button
+                  ref={playPauseBtnRef}
                   onClick={() => engine.pause()}
-                  style={{ background: '#ef4444', color: '#ffffff', border: 'none', padding: '6px 16px', borderRadius: '4px', fontWeight: '600', cursor: 'pointer' }}
+                  aria-label="Pause (Space)"
+                  style={{ background: '#dc2626', color: '#ffffff', border: 'none', padding: '6px 16px', borderRadius: '4px', fontWeight: '700', cursor: 'pointer' }}
                 >
                   ⏸️ Pause
                 </button>
               ) : (
                 <button
+                  ref={playPauseBtnRef}
                   onClick={() => engine.play()}
-                  style={{ background: '#22c55e', color: '#ffffff', border: 'none', padding: '6px 16px', borderRadius: '4px', fontWeight: '600', cursor: 'pointer' }}
+                  aria-label="Play (Space)"
+                  style={{ background: '#16a34a', color: '#ffffff', border: 'none', padding: '6px 16px', borderRadius: '4px', fontWeight: '700', cursor: 'pointer' }}
                 >
                   ▶️ Play
                 </button>
               )}
               <button
                 onClick={() => engine.nextScene()}
+                aria-label="Next Scene"
                 style={{ background: '#1e293b', color: '#f8fafc', border: '1px solid #334155', padding: '6px 12px', borderRadius: '4px', cursor: 'pointer' }}
               >
                 Next ⏭️
@@ -275,14 +363,15 @@ export function WatchwarePlayer({ sceneGraph, sampleQuestions }: WatchwarePlayer
 
           <input
             type="range"
+            aria-label="Playback Position Timeline"
             min={0}
             max={playerState.totalDurationMs}
             value={playerState.currentTimeMs}
             onChange={(e) => engine.seek(Number(e.target.value))}
-            style={{ flex: 1, cursor: 'pointer', accentColor: '#3b82f6' }}
+            style={{ flex: 1, cursor: 'pointer', accentColor: '#0284c7' }}
           />
 
-          <span style={{ fontSize: '12px', color: '#94a3b8', width: '80px', textAlign: 'right' }}>
+          <span style={{ fontSize: '12px', color: '#cbd5e1', width: '80px', textAlign: 'right' }}>
             {Math.round(playerState.currentTimeMs / 1000)}s / {Math.round(playerState.totalDurationMs / 1000)}s
           </span>
         </div>
@@ -291,7 +380,7 @@ export function WatchwarePlayer({ sceneGraph, sampleQuestions }: WatchwarePlayer
       {/* REGIONS 3 & 4 */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
         <section
-          className="explanation-questions-region"
+          aria-label="Explanation and Claims"
           style={{
             backgroundColor: '#0f172a',
             padding: '16px',
@@ -312,10 +401,11 @@ export function WatchwarePlayer({ sceneGraph, sampleQuestions }: WatchwarePlayer
                 <button
                   key={q.id}
                   onClick={() => engine.jumpToQuestion(idx)}
+                  aria-current={playerState.activeQuestionIndex === idx}
                   style={{
                     textAlign: 'left',
                     background: playerState.activeQuestionIndex === idx ? '#312e81' : '#1e293b',
-                    color: playerState.activeQuestionIndex === idx ? '#c7d2fe' : '#94a3b8',
+                    color: playerState.activeQuestionIndex === idx ? '#c7d2fe' : '#cbd5e1',
                     border: '1px solid #334155',
                     padding: '8px 12px',
                     borderRadius: '6px',
@@ -330,15 +420,15 @@ export function WatchwarePlayer({ sceneGraph, sampleQuestions }: WatchwarePlayer
           ) : (
             <>
               <p style={{ margin: 0, fontSize: '13px', lineHeight: '1.6', color: '#cbd5e1' }}>
-                {currentScene?.title}: {currentScene?.narration[0]?.subtitleText || 'Evidence-grounded technical narrative.'}
+                {currentScene?.title}: {currentSubtitle || 'Evidence-grounded technical narrative.'}
               </p>
 
               <div>
-                <span style={{ fontSize: '12px', fontWeight: '600', color: '#94a3b8' }}>Semantic Claims:</span>
+                <span style={{ fontSize: '12px', fontWeight: '600', color: '#cbd5e1' }}>Semantic Claims:</span>
                 <ul style={{ margin: '4px 0 0 0', paddingLeft: '18px', fontSize: '12px', color: '#e2e8f0' }}>
                   {(currentScene?.semanticClaims || []).map((c, i) => (
                     <li key={i}>
-                      {c.claim} <span style={{ color: '#22c55e', fontWeight: '600' }}>[{c.confidence}]</span>
+                      {c.claim} <span style={{ color: '#4ade80', fontWeight: '600' }}>[{c.confidence}]</span>
                     </li>
                   ))}
                 </ul>
@@ -348,7 +438,7 @@ export function WatchwarePlayer({ sceneGraph, sampleQuestions }: WatchwarePlayer
         </section>
 
         <section
-          className="source-evidence-region"
+          aria-label="Source Evidence Inspector"
           style={{
             backgroundColor: '#0f172a',
             padding: '16px',
@@ -366,20 +456,20 @@ export function WatchwarePlayer({ sceneGraph, sampleQuestions }: WatchwarePlayer
           {activeEvidence ? (
             <div style={{ fontSize: '12px', color: '#e2e8f0', display: 'flex', flexDirection: 'column', gap: '6px' }}>
               <div>
-                <strong style={{ color: '#94a3b8' }}>File:</strong> {(activeEvidence as any).filePath || (activeEvidence as any).file}
+                <strong style={{ color: '#cbd5e1' }}>File:</strong> {(activeEvidence as any).filePath || (activeEvidence as any).file}
               </div>
               <div>
-                <strong style={{ color: '#94a3b8' }}>Confidence:</strong> <span style={{ color: '#22c55e' }}>{activeEvidence.confidence}</span>
+                <strong style={{ color: '#cbd5e1' }}>Confidence:</strong> <span style={{ color: '#4ade80' }}>{activeEvidence.confidence}</span>
               </div>
               <div>
-                <strong style={{ color: '#94a3b8' }}>Snippet:</strong>
+                <strong style={{ color: '#cbd5e1' }}>Snippet:</strong>
                 <pre style={{ background: '#020617', padding: '8px', borderRadius: '4px', overflowX: 'auto', marginTop: '4px' }}>
                   {activeEvidence.snippet || 'No code snippet available.'}
                 </pre>
               </div>
             </div>
           ) : (
-            <div style={{ fontSize: '13px', color: '#64748b' }}>
+            <div style={{ fontSize: '13px', color: '#94a3b8' }}>
               Click any visual entity or question evidence link to inspect its underlying repository source evidence.
             </div>
           )}

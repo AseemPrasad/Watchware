@@ -4,14 +4,17 @@ import { CanonicalSceneGraph } from '@watchware/contracts';
 
 interface SessionPageProps {
   params: { id: string };
+  searchParams?: { chapter?: string; question?: string };
 }
 
-export default function SessionPage({ params }: SessionPageProps) {
+export default function SessionPage({ params, searchParams }: SessionPageProps) {
   const sessionId = params.id;
+  const initialChapter = searchParams?.chapter || 'architecture';
+  const initialQuestion = searchParams?.question;
 
   const mockPublishedSceneGraph: CanonicalSceneGraph = {
     version: '1.0',
-    chapterId: `published-session-${sessionId.substring(0, 8)}`,
+    chapterId: initialChapter,
     totalDurationMs: 30000,
     scenes: [
       {
@@ -78,16 +81,23 @@ export default function SessionPage({ params }: SessionPageProps) {
   };
 
   return (
-    <main style={{ padding: '2rem', maxWidth: '1400px', margin: '0 auto' }}>
-      <header style={{ marginBottom: '1.5rem' }}>
-        <span style={{ fontSize: '12px', background: '#22c55e', color: '#ffffff', padding: '2px 8px', borderRadius: '4px', fontWeight: 'bold' }}>
-          OFFLINE PUBLISHED SESSION
-        </span>
-        <h2 style={{ margin: '6px 0 0 0', fontSize: '20px', color: '#f8fafc' }}>
-          Session ID: {sessionId}
-        </h2>
+    <main style={{ padding: '2rem', maxWidth: '1400px', margin: '0 auto', color: '#f8fafc', backgroundColor: '#07090e', minHeight: '100vh' }}>
+      <header style={{ marginBottom: '1.5rem', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        <div>
+          <span style={{ fontSize: '11px', background: '#0284c7', color: '#ffffff', padding: '3px 8px', borderRadius: '4px', fontWeight: 'bold', textTransform: 'uppercase' }}>
+            SESSION DEEP LINK
+          </span>
+          <h1 style={{ margin: '6px 0 0 0', fontSize: '20px', color: '#f8fafc' }}>
+            Session {sessionId}
+          </h1>
+        </div>
+
+        <nav aria-label="Deep Link Breadcrumb" style={{ fontSize: '13px', color: '#94a3b8' }}>
+          <code>/session/{sessionId.substring(0, 8)}/chapter/{initialChapter}{initialQuestion ? `/question/${initialQuestion}` : ''}</code>
+        </nav>
       </header>
-      <WatchwarePlayer sceneGraph={mockPublishedSceneGraph} />
+
+      <WatchwarePlayer sceneGraph={mockPublishedSceneGraph} initialQuestionId={initialQuestion} />
     </main>
   );
 }

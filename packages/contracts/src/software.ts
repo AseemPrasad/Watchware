@@ -10,7 +10,14 @@ export const SoftwareEntityKindSchema = z.enum([
   'CLASS',
   'INTERFACE',
   'TYPE_ALIAS',
-  'API_ENDPOINT',
+  'VARIABLE',
+  'CONSTANT',
+  'DECORATOR',
+  'ANNOTATION',
+  'STRUCT',
+  'ENUM',
+  'PACKAGE',
+  'ENDPOINT',
   'DATABASE_TABLE',
   'DATABASE_COLUMN'
 ]);
