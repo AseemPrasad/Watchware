@@ -10,6 +10,8 @@
   },
   "dependencies": {
     "@watchware/contracts": "workspace:*",
+    "@watchware/scene": "workspace:*",
+    "@watchware/renderer": "workspace:*",
     "next": "^14.1.0",
     "react": "^18.2.0",
     "react-dom": "^18.2.0"

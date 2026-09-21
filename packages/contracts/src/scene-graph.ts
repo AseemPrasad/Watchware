@@ -99,6 +99,41 @@ export const CanonicalSceneGraphSchema = z.object({
   evidenceList: z.array(EvidenceRecordSchema).default([])
 });
 
+export const TimecodedSegmentSchema = z.object({
+  id: z.string().min(1),
+  stepIndex: z.number().int().nonnegative(),
+  startMs: z.number().nonnegative(),
+  endMs: z.number().nonnegative(),
+  text: z.string().min(1),
+  audioSegmentUrl: z.string().optional()
+});
+
+export const NarrativeScriptSchema = z.object({
+  scriptId: z.string().min(1),
+  sceneId: z.string().min(1),
+  voice: z.string().default('en-US-Standard-A'),
+  segments: z.array(TimecodedSegmentSchema)
+});
+
+export const TtsAudioOutputSchema = z.object({
+  assetId: z.string().min(1),
+  provider: z.string().min(1),
+  sha256Checksum: z.string().min(1),
+  audioUrl: z.string().default(''),
+  totalDurationMs: z.number().positive(),
+  segments: z.array(TimecodedSegmentSchema),
+  audioStatus: z.enum(['AVAILABLE', 'LOCAL_FALLBACK', 'SKIPPED', 'FAILED']).default('AVAILABLE')
+});
+
+export const TimelineSyncStateSchema = z.object({
+  currentTimeMs: z.number().nonnegative(),
+  activeStepIndex: z.number().int().nonnegative(),
+  activeSegmentId: z.string().optional(),
+  activeSubtitleText: z.string().default(''),
+  durationMismatchMs: z.number().default(0),
+  isSynced: z.boolean().default(true)
+});
+
 export type CanonicalSceneType = z.infer<typeof CanonicalSceneTypeSchema>;
 export type SceneVisualNode = z.infer<typeof SceneVisualNodeSchema>;
 export type SceneTransition = z.infer<typeof SceneTransitionSchema>;
@@ -106,4 +141,9 @@ export type SceneNarrationSegment = z.infer<typeof SceneNarrationSegmentSchema>;
 export type SceneInteractionTarget = z.infer<typeof SceneInteractionTargetSchema>;
 export type CanonicalScene = z.infer<typeof CanonicalSceneSchema>;
 export type CanonicalSceneGraph = z.infer<typeof CanonicalSceneGraphSchema>;
+export type TimecodedSegment = z.infer<typeof TimecodedSegmentSchema>;
+export type NarrativeScript = z.infer<typeof NarrativeScriptSchema>;
+export type TtsAudioOutput = z.infer<typeof TtsAudioOutputSchema>;
+export type TimelineSyncState = z.infer<typeof TimelineSyncStateSchema>;
+
 

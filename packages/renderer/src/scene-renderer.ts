@@ -4,6 +4,8 @@ import { CodeHighlightRenderer } from './code-highlight-renderer.js';
 
 export interface SceneRenderOptions {
   activeStepIndex?: number;
+  highlightedNodeId?: string;
+  focusedNodeIds?: string[];
   rendererVersion?: string;
   assetVersions?: Record<string, string>;
   width?: number;
@@ -39,6 +41,8 @@ export class SceneRenderer {
       width: options.width || 800,
       height: options.height || 500,
       activeStepIndex: activeStep,
+      highlightedNodeId: options.highlightedNodeId,
+      focusedNodeIds: options.focusedNodeIds,
       theme
     });
 

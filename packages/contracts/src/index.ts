@@ -53,7 +53,15 @@ export {
   SceneNarrationSegment,
   SceneInteractionTarget,
   CanonicalScene,
-  CanonicalSceneGraph
+  CanonicalSceneGraph,
+  TimecodedSegmentSchema,
+  NarrativeScriptSchema,
+  TtsAudioOutputSchema,
+  TimelineSyncStateSchema,
+  TimecodedSegment,
+  NarrativeScript,
+  TtsAudioOutput,
+  TimelineSyncState
 } from './scene-graph.js';
 export * from './session-model.js';
 export * from './job-checkpoint.js';
