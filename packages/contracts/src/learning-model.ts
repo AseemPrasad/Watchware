@@ -1,11 +1,32 @@
 import { z } from 'zod';
 import { EvidenceRecordSchema } from './evidence.js';
+import { ConfidenceLevelSchema } from './common.js';
+import { BusinessConceptSchema } from './learning.js';
+
+export const UserLearningIntentSchema = z.enum([
+  'UNDERSTAND',
+  'JOIN_PROJECT',
+  'MODIFY',
+  'ARCHITECTURE_REVIEW',
+  'LEGACY_MAINTENANCE'
+]);
+
+export const AnswerabilitySchema = z.enum([
+  'DIRECTLY_ANSWERABLE',
+  'REQUIRES_RUNTIME_TRACING',
+  'PARTIALLY_INFERRED'
+]);
 
 export const AnticipatedQuestionSchema = z.object({
-  id: z.string().uuid(),
+  id: z.string().min(1),
   question: z.string().min(1),
-  answer: z.string().min(1),
-  evidence: z.array(EvidenceRecordSchema)
+  reasonItMatters: z.string().min(1),
+  relatedChapterId: z.string().optional(),
+  relatedConcepts: z.array(z.string()),
+  relatedEvidence: z.array(EvidenceRecordSchema),
+  confidence: ConfidenceLevelSchema.default('VERIFIED'),
+  answerability: AnswerabilitySchema.default('DIRECTLY_ANSWERABLE'),
+  answer: z.string().min(1)
 });
 
 export const ConceptBeatSchema = z.object({
@@ -16,25 +37,48 @@ export const ConceptBeatSchema = z.object({
   evidence: z.array(EvidenceRecordSchema)
 });
 
-export const LegacyChapterSchema = z.object({
+export const LearningChapterSchema = z.object({
   id: z.string().min(1),
   order: z.number().int().nonnegative(),
   title: z.string().min(1),
   summary: z.string().min(1),
+  prerequisiteChapterIds: z.array(z.string()).default([]),
+  architecturalImportance: z.enum(['HIGH', 'MEDIUM', 'LOW']).default('MEDIUM'),
+  deservesVisualExplanation: z.boolean().default(true),
   concepts: z.array(ConceptBeatSchema),
   anticipatedQuestions: z.array(AnticipatedQuestionSchema)
 });
 
-export const LegacyLearningModelSchema = z.object({
+export const SessionPartitionSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  domainBoundary: z.string().min(1),
+  chapters: z.array(LearningChapterSchema)
+});
+
+export const LearningModelSchema = z.object({
   version: z.literal('1.0'),
   repositoryUrl: z.string().url(),
   commitHash: z.string().min(1),
+  userIntent: UserLearningIntentSchema.default('UNDERSTAND'),
   title: z.string().min(1),
   overview: z.string().min(1),
-  chapters: z.array(LegacyChapterSchema)
+  businessConcepts: z.array(BusinessConceptSchema).default([]),
+  sessions: z.array(SessionPartitionSchema),
+  chapters: z.array(LearningChapterSchema),
+  complexityMetrics: z.object({
+    fileCount: z.number().int().min(0),
+    totalChapters: z.number().int().min(0),
+    totalSessions: z.number().int().min(0),
+    hasPrerequisiteCycles: z.literal(false)
+  })
 });
 
+export type UserLearningIntent = z.infer<typeof UserLearningIntentSchema>;
+export type Answerability = z.infer<typeof AnswerabilitySchema>;
 export type AnticipatedQuestion = z.infer<typeof AnticipatedQuestionSchema>;
 export type ConceptBeat = z.infer<typeof ConceptBeatSchema>;
-export type LegacyChapter = z.infer<typeof LegacyChapterSchema>;
-export type LegacyLearningModel = z.infer<typeof LegacyLearningModelSchema>;
+export type LearningChapter = z.infer<typeof LearningChapterSchema>;
+export type SessionPartition = z.infer<typeof SessionPartitionSchema>;
+export type LearningModel = z.infer<typeof LearningModelSchema>;
+

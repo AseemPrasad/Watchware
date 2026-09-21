@@ -15,7 +15,22 @@ export * from './json-schema-generator.js';
 export * from './confidence.js';
 export * from './software-model.js';
 export * from './behavior-model.js';
-export * from './learning-model.js';
+export {
+  UserLearningIntentSchema,
+  AnswerabilitySchema,
+  AnticipatedQuestionSchema,
+  ConceptBeatSchema,
+  LearningChapterSchema,
+  SessionPartitionSchema,
+  LearningModelSchema as CanonicalLearningModelSchema,
+  UserLearningIntent,
+  Answerability,
+  AnticipatedQuestion,
+  ConceptBeat,
+  LearningChapter,
+  SessionPartition,
+  LearningModel as CanonicalLearningModel
+} from './learning-model.js';
 export * from './scene-graph.js';
 export * from './session-model.js';
 export * from './job-checkpoint.js';

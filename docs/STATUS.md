@@ -27,14 +27,13 @@ Watchware is an asynchronous software-to-understanding compiler that transforms 
 | `apps/web` | COMPLETED | Next.js visual player UI application foundation |
 | Local Dev Infrastructure | COMPLETED | `docker-compose.yml` for PostgreSQL 16 & Redis 7 |
 | `@watchware/semantic` | COMPLETED | Provider-independent LLM abstraction (`SemanticProvider`, `MockSemanticProvider`), prompt injection defense (`PromptSanitizer` with `<UNTRUSTED_REPOSITORY_DATA>` delimiting), request hashing, strict metadata tracking (input/output hashes, token/cost tracking), & evidence-grounded `SemanticCompiler` mapping business concepts to technical evidence |
-| `@watchware/learning` | PLANNED | Next task: Pedagogical ordering engine, chapter & concept compiler |
+| `@watchware/learning` | COMPLETED | Pedagogical ordering engine, complexity-driven chapter scaling & session partitioning (`LearningPlanner`), zero-cycle prerequisite DAG sorter (`TopologicalLearningSorter`), anticipated question synthesizer (`QuestionSynthesizer`), and immutable `learning-model.json` artifact generator |
 | `@watchware/scene` | PLANNED | Visual scene graph compiler, timeline layout engine |
 | `@watchware/renderer` | PLANNED | Interactive web player runtime & scene execution engine |
 
 ## Next Immediate Task
-Implement `@watchware/learning` package:
-- Pedagogical ordering engine, chapter & concept compiler.
-- Anticipated question synthesizer.
+Implement `@watchware/scene` package:
+- Visual scene graph compiler and timeline layout engine.
 
 ## Last Updated
 2026-09-21
