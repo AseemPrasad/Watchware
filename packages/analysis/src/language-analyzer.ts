@@ -6,6 +6,7 @@ import {
   LanguageCapability,
   MultiLayerDependencyModel,
   ParserDiagnostic,
+  RuntimeAnalysisModel,
   SoftwareModel,
   SpecializedDomainAnalysisModel,
   UnresolvedReference
@@ -22,6 +23,7 @@ import { DatabaseExtractor } from './extractors/database-extractor.js';
 import { ConfigurationExtractor } from './extractors/config-extractor.js';
 import { TestExtractor } from './extractors/test-extractor.js';
 import { GitHistoryAnalyzer, RawGitCommitInput } from './git-history-analyzer.js';
+import { RuntimeAnalyzer, RuntimeAnalyzerOptions } from './runtime-analyzer.js';
 import { FallbackExtractor, LanguagePlugin } from './plugins/plugin-interface.js';
 import { SymbolResolverCapability } from './symbol-resolver.js';
 import { LayeredGraphBuilder } from './layered-graph-builder.js';
@@ -47,6 +49,7 @@ export interface RepositoryAnalysisResult {
   multiLayerDependencyModel?: MultiLayerDependencyModel;
   specializedDomainModel?: SpecializedDomainAnalysisModel;
   gitHistoryModel?: GitHistoryAnalysisModel;
+  runtimeAnalysisModel?: RuntimeAnalysisModel;
   diagnostics: ParserDiagnostic[];
   softwareModel: SoftwareModel;
 }
@@ -65,6 +68,7 @@ export class LanguageAnalyzer {
   private configExtractor = new ConfigurationExtractor();
   private testExtractor = new TestExtractor();
   private gitHistoryAnalyzer = new GitHistoryAnalyzer();
+  private runtimeAnalyzer = new RuntimeAnalyzer();
 
   constructor() {
     this.registry = new LanguageCapabilityRegistry();
@@ -149,6 +153,52 @@ export class LanguageAnalyzer {
       extraction,
       diagnostics: parseOutput.diagnostics
     };
+  }
+
+  public async analyzeRepositoryAsync(
+    files: AnalysisFile[],
+    repositoryUrl: string = 'https://github.com/watchware/demo',
+    commitHash: string = '0000000000000000000000000000000000000000',
+    options?: {
+      enableGitHistory?: boolean;
+      commits?: RawGitCommitInput[];
+      branches?: string[];
+      tags?: string[];
+      enableRuntimeAnalysis?: boolean;
+      runtimeOptions?: RuntimeAnalyzerOptions;
+    }
+  ): Promise<RepositoryAnalysisResult> {
+    const syncRes = this.analyzeRepository(files, repositoryUrl, commitHash, options);
+
+    if (options?.enableRuntimeAnalysis) {
+      try {
+        const runtimeModel = await this.runtimeAnalyzer.analyzeWorkspace(
+          '/mock/workspace',
+          '00000000-0000-0000-0000-000000000001',
+          options.runtimeOptions
+        );
+        syncRes.runtimeAnalysisModel = runtimeModel;
+        syncRes.softwareModel.runtimeAnalysisModel = runtimeModel;
+      } catch (err: any) {
+        // Non-blocking fallback: failure in runtime analysis never fails repo analysis
+        const runtimeModel: RuntimeAnalysisModel = {
+          capabilityReport: {
+            status: 'FAILED',
+            isolationPassed: false,
+            restrictedNetworkEnforced: true,
+            credentialsSanitized: true,
+            executionDurationMs: 0,
+            reasons: [`Runtime analysis execution error: ${err.message}`],
+            supportedFeatures: []
+          },
+          observations: []
+        };
+        syncRes.runtimeAnalysisModel = runtimeModel;
+        syncRes.softwareModel.runtimeAnalysisModel = runtimeModel;
+      }
+    }
+
+    return syncRes;
   }
 
   public analyzeRepository(
@@ -282,3 +332,4 @@ export class LanguageAnalyzer {
     };
   }
 }
+

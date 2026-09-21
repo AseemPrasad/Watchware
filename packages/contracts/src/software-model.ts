@@ -400,6 +400,51 @@ export const GitHistoryAnalysisModelSchema = z.object({
   totalCommitsAnalyzed: z.number().int().min(0)
 });
 
+export const RuntimeAnalysisStatusSchema = z.enum([
+  'SUPPORTED',
+  'PARTIALLY_SUPPORTED',
+  'SKIPPED',
+  'FAILED'
+]);
+
+export const RuntimeObservationTypeSchema = z.enum([
+  'EXECUTED_TEST',
+  'OBSERVED_CALL_PATH',
+  'RUNTIME_CONFIGURATION',
+  'HTTP_TRACE',
+  'DATABASE_INTERACTION',
+  'EMITTED_EVENT',
+  'STATE_TRANSITION'
+]);
+
+export const RuntimeObservationSchema = z.object({
+  id: z.string().min(1),
+  type: RuntimeObservationTypeSchema,
+  summary: z.string().min(1),
+  sourceSymbolId: z.string().optional(),
+  targetSymbolId: z.string().optional(),
+  filePath: z.string().optional(),
+  payload: z.record(z.unknown()).optional(),
+  timestamp: z.string().min(1),
+  evidence: EvidenceRecordSchema,
+  confidence: z.literal('OBSERVED')
+});
+
+export const RuntimeCapabilityReportSchema = z.object({
+  status: RuntimeAnalysisStatusSchema,
+  isolationPassed: z.boolean(),
+  restrictedNetworkEnforced: z.boolean(),
+  credentialsSanitized: z.boolean(),
+  executionDurationMs: z.number().nonnegative(),
+  reasons: z.array(z.string()),
+  supportedFeatures: z.array(z.string())
+});
+
+export const RuntimeAnalysisModelSchema = z.object({
+  capabilityReport: RuntimeCapabilityReportSchema,
+  observations: z.array(RuntimeObservationSchema)
+});
+
 export const SoftwareModelSchema = z.object({
   version: z.literal('1.0'),
   repositoryUrl: z.string().url(),
@@ -410,6 +455,7 @@ export const SoftwareModelSchema = z.object({
   multiLayerDependencyModel: MultiLayerDependencyModelSchema.optional(),
   specializedDomainModel: SpecializedDomainAnalysisModelSchema.optional(),
   gitHistoryModel: GitHistoryAnalysisModelSchema.optional(),
+  runtimeAnalysisModel: RuntimeAnalysisModelSchema.optional(),
   metadata: z.record(z.unknown())
 });
 
@@ -456,4 +502,11 @@ export type GitCommitRecord = z.infer<typeof GitCommitRecordSchema>;
 export type GitFileChurn = z.infer<typeof GitFileChurnSchema>;
 export type GitSymbolEvolution = z.infer<typeof GitSymbolEvolutionSchema>;
 export type GitHistoryAnalysisModel = z.infer<typeof GitHistoryAnalysisModelSchema>;
+
+export type RuntimeAnalysisStatus = z.infer<typeof RuntimeAnalysisStatusSchema>;
+export type RuntimeObservationType = z.infer<typeof RuntimeObservationTypeSchema>;
+export type RuntimeObservation = z.infer<typeof RuntimeObservationSchema>;
+export type RuntimeCapabilityReport = z.infer<typeof RuntimeCapabilityReportSchema>;
+export type RuntimeAnalysisModel = z.infer<typeof RuntimeAnalysisModelSchema>;
 export type SoftwareModel = z.infer<typeof SoftwareModelSchema>;
+

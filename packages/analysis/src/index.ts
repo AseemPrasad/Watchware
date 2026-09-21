@@ -18,4 +18,6 @@ export * from './layered-graph-builder.js';
 export * from './topology-analyzer.js';
 export * from './monorepo-classifier.js';
 export * from './git-history-analyzer.js';
+export * from './runtime-analyzer.js';
 export * from './language-analyzer.js';
+
