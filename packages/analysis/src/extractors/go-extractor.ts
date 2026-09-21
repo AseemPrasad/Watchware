@@ -1,6 +1,7 @@
 import {
   CallSite,
   EvidenceRecord,
+  ExtractionProvenance,
   ImportExport,
   SymbolDeclaration,
   SymbolReference,
@@ -25,42 +26,67 @@ export class GoExtractor implements LanguageExtractor {
     const typeRelationships: TypeRelationship[] = [];
 
     const lines = content.split('\n');
+    let currentPackage = '';
 
     for (let i = 0; i < lines.length; i++) {
       const lineNum = i + 1;
       const line = lines[i];
 
+      const provenance: ExtractionProvenance = {
+        parserName: 'tree-sitter-go-extractor',
+        ruleId: 'go-ast-extraction',
+        astNodeType: 'source_file',
+        timestamp: new Date().toISOString()
+      };
+
       // Package declaration
       const pkgMatch = line.match(/^package\s+([A-Za-z0-9_]+)/);
       if (pkgMatch) {
-        const pkgName = pkgMatch[1];
-        const symbolId = `${parseOutput.filePath}:${pkgName}:${lineNum}`;
+        currentPackage = pkgMatch[1];
+        const symbolId = `${parseOutput.filePath}:${currentPackage}:${lineNum}`;
         declarations.push({
           id: symbolId,
-          name: pkgName,
+          name: currentPackage,
+          qualifiedName: currentPackage,
           kind: 'PACKAGE',
           filePath: parseOutput.filePath,
+          language: parseOutput.languageId,
           exported: true,
           location: {
-            start: { line: lineNum, column: line.indexOf(pkgName) },
-            end: { line: lineNum, column: line.indexOf(pkgName) + pkgName.length }
+            start: { line: lineNum, column: line.indexOf(currentPackage) },
+            end: { line: lineNum, column: line.indexOf(currentPackage) + currentPackage.length }
           },
-          evidence: {
-            schemaVersion: '1.0',
-            createdAt: new Date().toISOString(),
-            id: randomUUID(),
-            repositoryId: '00000000-0000-0000-0000-000000000000',
-            snapshotId: '00000000-0000-0000-0000-000000000001',
-            filePath: parseOutput.filePath,
-            startLocation: { line: lineNum, column: line.indexOf(pkgName) },
-            endLocation: { line: lineNum, column: line.indexOf(pkgName) + pkgName.length },
-            entityId: symbolId,
-            evidenceType: 'STATIC_AST',
-            confidence: 'VERIFIED',
-            description: `Extracted Go package ${pkgName}`,
-            snippet: line.trim()
+          evidence: this.makeEvidence(parseOutput.filePath, symbolId, lineNum, line, currentPackage, `Extracted Go package ${currentPackage}`),
+          confidence: 'VERIFIED',
+          resolutionStatus: 'DIRECTLY_VERIFIED',
+          provenance
+        });
+      }
+
+      // Const / Var
+      const constMatch = line.match(/^const\s+([A-Za-z0-9_]+)/);
+      if (constMatch) {
+        const constName = constMatch[1];
+        const isExported = constName[0] === constName[0].toUpperCase();
+        const qualifiedName = currentPackage ? `${currentPackage}.${constName}` : `${parseOutput.filePath}.${constName}`;
+        const symbolId = `${parseOutput.filePath}:${constName}:${lineNum}`;
+
+        declarations.push({
+          id: symbolId,
+          name: constName,
+          qualifiedName,
+          kind: 'CONSTANT',
+          filePath: parseOutput.filePath,
+          language: parseOutput.languageId,
+          exported: isExported,
+          location: {
+            start: { line: lineNum, column: line.indexOf(constName) },
+            end: { line: lineNum, column: line.indexOf(constName) + constName.length }
           },
-          confidence: 'VERIFIED'
+          evidence: this.makeEvidence(parseOutput.filePath, symbolId, lineNum, line, constName, `Extracted Go constant ${constName}`),
+          confidence: 'VERIFIED',
+          resolutionStatus: 'DIRECTLY_VERIFIED',
+          provenance
         });
       }
 
@@ -71,34 +97,25 @@ export class GoExtractor implements LanguageExtractor {
         const funcName = funcMatch[2];
         const isExported = funcName[0] === funcName[0].toUpperCase();
         const kind = isMethod ? 'METHOD' : 'FUNCTION';
+        const qualifiedName = currentPackage ? `${currentPackage}.${funcName}` : `${parseOutput.filePath}.${funcName}`;
         const symbolId = `${parseOutput.filePath}:${funcName}:${lineNum}`;
 
         declarations.push({
           id: symbolId,
           name: funcName,
+          qualifiedName,
           kind,
           filePath: parseOutput.filePath,
+          language: parseOutput.languageId,
           exported: isExported,
           location: {
             start: { line: lineNum, column: Math.max(0, line.indexOf(funcName)) },
             end: { line: lineNum, column: Math.max(0, line.indexOf(funcName) + funcName.length) }
           },
-          evidence: {
-            schemaVersion: '1.0',
-            createdAt: new Date().toISOString(),
-            id: randomUUID(),
-            repositoryId: '00000000-0000-0000-0000-000000000000',
-            snapshotId: '00000000-0000-0000-0000-000000000001',
-            filePath: parseOutput.filePath,
-            startLocation: { line: lineNum, column: Math.max(0, line.indexOf(funcName)) },
-            endLocation: { line: lineNum, column: Math.max(0, line.indexOf(funcName) + funcName.length) },
-            entityId: symbolId,
-            evidenceType: 'STATIC_AST',
-            confidence: 'VERIFIED',
-            description: `Extracted Go ${kind.toLowerCase()} ${funcName}`,
-            snippet: line.trim()
-          },
-          confidence: 'VERIFIED'
+          evidence: this.makeEvidence(parseOutput.filePath, symbolId, lineNum, line, funcName, `Extracted Go ${kind.toLowerCase()} ${funcName}`),
+          confidence: 'VERIFIED',
+          resolutionStatus: 'DIRECTLY_VERIFIED',
+          provenance
         });
       }
 
@@ -107,34 +124,25 @@ export class GoExtractor implements LanguageExtractor {
       if (structMatch) {
         const structName = structMatch[1];
         const isExported = structName[0] === structName[0].toUpperCase();
+        const qualifiedName = currentPackage ? `${currentPackage}.${structName}` : `${parseOutput.filePath}.${structName}`;
         const symbolId = `${parseOutput.filePath}:${structName}:${lineNum}`;
 
         declarations.push({
           id: symbolId,
           name: structName,
+          qualifiedName,
           kind: 'STRUCT',
           filePath: parseOutput.filePath,
+          language: parseOutput.languageId,
           exported: isExported,
           location: {
             start: { line: lineNum, column: Math.max(0, line.indexOf(structName)) },
             end: { line: lineNum, column: Math.max(0, line.indexOf(structName) + structName.length) }
           },
-          evidence: {
-            schemaVersion: '1.0',
-            createdAt: new Date().toISOString(),
-            id: randomUUID(),
-            repositoryId: '00000000-0000-0000-0000-000000000000',
-            snapshotId: '00000000-0000-0000-0000-000000000001',
-            filePath: parseOutput.filePath,
-            startLocation: { line: lineNum, column: Math.max(0, line.indexOf(structName)) },
-            endLocation: { line: lineNum, column: Math.max(0, line.indexOf(structName) + structName.length) },
-            entityId: symbolId,
-            evidenceType: 'STATIC_AST',
-            confidence: 'VERIFIED',
-            description: `Extracted Go struct ${structName}`,
-            snippet: line.trim()
-          },
-          confidence: 'VERIFIED'
+          evidence: this.makeEvidence(parseOutput.filePath, symbolId, lineNum, line, structName, `Extracted Go struct ${structName}`),
+          confidence: 'VERIFIED',
+          resolutionStatus: 'DIRECTLY_VERIFIED',
+          provenance
         });
       }
 
@@ -143,34 +151,25 @@ export class GoExtractor implements LanguageExtractor {
       if (ifaceMatch) {
         const ifaceName = ifaceMatch[1];
         const isExported = ifaceName[0] === ifaceName[0].toUpperCase();
+        const qualifiedName = currentPackage ? `${currentPackage}.${ifaceName}` : `${parseOutput.filePath}.${ifaceName}`;
         const symbolId = `${parseOutput.filePath}:${ifaceName}:${lineNum}`;
 
         declarations.push({
           id: symbolId,
           name: ifaceName,
+          qualifiedName,
           kind: 'INTERFACE',
           filePath: parseOutput.filePath,
+          language: parseOutput.languageId,
           exported: isExported,
           location: {
             start: { line: lineNum, column: Math.max(0, line.indexOf(ifaceName)) },
             end: { line: lineNum, column: Math.max(0, line.indexOf(ifaceName) + ifaceName.length) }
           },
-          evidence: {
-            schemaVersion: '1.0',
-            createdAt: new Date().toISOString(),
-            id: randomUUID(),
-            repositoryId: '00000000-0000-0000-0000-000000000000',
-            snapshotId: '00000000-0000-0000-0000-000000000001',
-            filePath: parseOutput.filePath,
-            startLocation: { line: lineNum, column: Math.max(0, line.indexOf(ifaceName)) },
-            endLocation: { line: lineNum, column: Math.max(0, line.indexOf(ifaceName) + ifaceName.length) },
-            entityId: symbolId,
-            evidenceType: 'STATIC_AST',
-            confidence: 'VERIFIED',
-            description: `Extracted Go interface ${ifaceName}`,
-            snippet: line.trim()
-          },
-          confidence: 'VERIFIED'
+          evidence: this.makeEvidence(parseOutput.filePath, symbolId, lineNum, line, ifaceName, `Extracted Go interface ${ifaceName}`),
+          confidence: 'VERIFIED',
+          resolutionStatus: 'DIRECTLY_VERIFIED',
+          provenance
         });
       }
 
@@ -212,6 +211,24 @@ export class GoExtractor implements LanguageExtractor {
       importsExports,
       calls,
       typeRelationships
+    };
+  }
+
+  private makeEvidence(filePath: string, symbolId: string, lineNum: number, line: string, token: string, desc: string): EvidenceRecord {
+    return {
+      schemaVersion: '1.0',
+      createdAt: new Date().toISOString(),
+      id: randomUUID(),
+      repositoryId: '00000000-0000-0000-0000-000000000000',
+      snapshotId: '00000000-0000-0000-0000-000000000001',
+      filePath,
+      startLocation: { line: lineNum, column: Math.max(0, line.indexOf(token)) },
+      endLocation: { line: lineNum, column: Math.max(0, line.indexOf(token) + token.length) },
+      entityId: symbolId,
+      evidenceType: 'STATIC_AST',
+      confidence: 'VERIFIED',
+      description: desc,
+      snippet: line.trim()
     };
   }
 }

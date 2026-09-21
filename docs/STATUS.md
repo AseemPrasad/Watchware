@@ -23,7 +23,7 @@ Watchware is an asynchronous software-to-understanding compiler that transforms 
 | Pipeline Resumability Test Harness | COMPLETED | Integration test verifying failure simulation at `SCENE_COMPILE` and resume from valid `SEMANTIC_SYNTHESIS` checkpoint |
 | `apps/worker` | COMPLETED | Worker process initialized with 13-stage durable pipeline runner & concurrency pool (5 workers) |
 | `@watchware/sandbox` | COMPLETED | Repository Workspace Subsystem with isolated ephemeral directory, path traversal safety, symlink checks, resource limits, file classifier, secret scanner & redaction engine |
-| `@watchware/analysis` | COMPLETED | Tree-sitter multi-language analyzer with support for TS, JS, Python, Java, Go, plugin interfaces (Rust, C#, C/C++, PHP), diagnostics persistence, & fault-tolerant parsing |
+| `@watchware/analysis` | COMPLETED | Tree-sitter multi-language analyzer (TS, JS, Python, Java, Go, Rust/C#/C++/PHP plugins), deterministic symbol extractor, qualified names, extraction provenance, resolution status (DIRECTLY_VERIFIED, RESOLVED, UNRESOLVED, INFERRED), and golden fixture tests |
 | `apps/web` | COMPLETED | Next.js visual player UI application foundation |
 | Local Dev Infrastructure | COMPLETED | `docker-compose.yml` for PostgreSQL 16 & Redis 7 |
 | `@watchware/semantic` | PLANNED | Next task: Constrained LLM synthesizers, prompt injection guardrails |

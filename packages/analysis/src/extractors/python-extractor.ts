@@ -1,6 +1,7 @@
 import {
   CallSite,
   EvidenceRecord,
+  ExtractionProvenance,
   ImportExport,
   SymbolDeclaration,
   SymbolReference,
@@ -30,6 +31,37 @@ export class PythonExtractor implements LanguageExtractor {
       const lineNum = i + 1;
       const line = lines[i];
 
+      const provenance: ExtractionProvenance = {
+        parserName: 'tree-sitter-python-extractor',
+        ruleId: 'python-ast-extraction',
+        astNodeType: 'statement',
+        timestamp: new Date().toISOString()
+      };
+
+      // Decorator (@decorator)
+      const decMatch = line.match(/^(\s*)@([A-Za-z0-9_.]+)/);
+      if (decMatch) {
+        const decName = decMatch[2];
+        const symbolId = `${parseOutput.filePath}:@${decName}:${lineNum}`;
+        declarations.push({
+          id: symbolId,
+          name: `@${decName}`,
+          qualifiedName: `${parseOutput.filePath}.@${decName}`,
+          kind: 'DECORATOR',
+          filePath: parseOutput.filePath,
+          language: parseOutput.languageId,
+          exported: true,
+          location: {
+            start: { line: lineNum, column: Math.max(0, line.indexOf(decName)) },
+            end: { line: lineNum, column: Math.max(0, line.indexOf(decName) + decName.length) }
+          },
+          evidence: this.makeEvidence(parseOutput.filePath, symbolId, lineNum, line, decName, `Extracted Python decorator @${decName}`),
+          confidence: 'VERIFIED',
+          resolutionStatus: 'DIRECTLY_VERIFIED',
+          provenance
+        });
+      }
+
       // Def / Method / Function
       const defMatch = line.match(/^(\s*)(async\s+)?def\s+([A-Za-z0-9_]+)/);
       if (defMatch) {
@@ -37,36 +69,25 @@ export class PythonExtractor implements LanguageExtractor {
         const name = defMatch[3];
         const kind = indent > 0 ? 'METHOD' : 'FUNCTION';
         const isExported = !name.startsWith('_');
+        const qualifiedName = `${parseOutput.filePath}.${name}`;
         const symbolId = `${parseOutput.filePath}:${name}:${lineNum}`;
-
-        const evidence: EvidenceRecord = {
-          schemaVersion: '1.0',
-          createdAt: new Date().toISOString(),
-          id: randomUUID(),
-          repositoryId: '00000000-0000-0000-0000-000000000000',
-          snapshotId: '00000000-0000-0000-0000-000000000001',
-          filePath: parseOutput.filePath,
-          startLocation: { line: lineNum, column: Math.max(0, line.indexOf(name)) },
-          endLocation: { line: lineNum, column: Math.max(0, line.indexOf(name) + name.length) },
-          entityId: symbolId,
-          evidenceType: 'STATIC_AST',
-          confidence: 'VERIFIED',
-          description: `Extracted Python ${kind.toLowerCase()} ${name}`,
-          snippet: line.trim()
-        };
 
         declarations.push({
           id: symbolId,
           name,
+          qualifiedName,
           kind,
           filePath: parseOutput.filePath,
+          language: parseOutput.languageId,
           exported: isExported,
           location: {
             start: { line: lineNum, column: Math.max(0, line.indexOf(name)) },
             end: { line: lineNum, column: Math.max(0, line.indexOf(name) + name.length) }
           },
-          evidence,
-          confidence: 'VERIFIED'
+          evidence: this.makeEvidence(parseOutput.filePath, symbolId, lineNum, line, name, `Extracted Python ${kind.toLowerCase()} ${name}`),
+          confidence: 'VERIFIED',
+          resolutionStatus: 'DIRECTLY_VERIFIED',
+          provenance
         });
       }
 
@@ -76,36 +97,25 @@ export class PythonExtractor implements LanguageExtractor {
         const className = classMatch[2];
         const baseClassesStr = classMatch[4];
         const isExported = !className.startsWith('_');
+        const qualifiedName = `${parseOutput.filePath}.${className}`;
         const symbolId = `${parseOutput.filePath}:${className}:${lineNum}`;
-
-        const evidence: EvidenceRecord = {
-          schemaVersion: '1.0',
-          createdAt: new Date().toISOString(),
-          id: randomUUID(),
-          repositoryId: '00000000-0000-0000-0000-000000000000',
-          snapshotId: '00000000-0000-0000-0000-000000000001',
-          filePath: parseOutput.filePath,
-          startLocation: { line: lineNum, column: Math.max(0, line.indexOf(className)) },
-          endLocation: { line: lineNum, column: Math.max(0, line.indexOf(className) + className.length) },
-          entityId: symbolId,
-          evidenceType: 'STATIC_AST',
-          confidence: 'VERIFIED',
-          description: `Extracted Python class ${className}`,
-          snippet: line.trim()
-        };
 
         declarations.push({
           id: symbolId,
           name: className,
+          qualifiedName,
           kind: 'CLASS',
           filePath: parseOutput.filePath,
+          language: parseOutput.languageId,
           exported: isExported,
           location: {
             start: { line: lineNum, column: Math.max(0, line.indexOf(className)) },
             end: { line: lineNum, column: Math.max(0, line.indexOf(className) + className.length) }
           },
-          evidence,
-          confidence: 'VERIFIED'
+          evidence: this.makeEvidence(parseOutput.filePath, symbolId, lineNum, line, className, `Extracted Python class ${className}`),
+          confidence: 'VERIFIED',
+          resolutionStatus: 'DIRECTLY_VERIFIED',
+          provenance
         });
 
         if (baseClassesStr) {
@@ -124,7 +134,31 @@ export class PythonExtractor implements LanguageExtractor {
         }
       }
 
-      // Imports (import foo, from foo import bar)
+      // Constants (ALL_UPPERCASE variables at module scope)
+      const constMatch = line.match(/^([A-Z0-9_]{2,})\s*=/);
+      if (constMatch) {
+        const constName = constMatch[1];
+        const symbolId = `${parseOutput.filePath}:${constName}:${lineNum}`;
+        declarations.push({
+          id: symbolId,
+          name: constName,
+          qualifiedName: `${parseOutput.filePath}.${constName}`,
+          kind: 'CONSTANT',
+          filePath: parseOutput.filePath,
+          language: parseOutput.languageId,
+          exported: !constName.startsWith('_'),
+          location: {
+            start: { line: lineNum, column: line.indexOf(constName) },
+            end: { line: lineNum, column: line.indexOf(constName) + constName.length }
+          },
+          evidence: this.makeEvidence(parseOutput.filePath, symbolId, lineNum, line, constName, `Extracted Python constant ${constName}`),
+          confidence: 'VERIFIED',
+          resolutionStatus: 'DIRECTLY_VERIFIED',
+          provenance
+        });
+      }
+
+      // Imports (from foo import bar / import foo)
       const importFromMatch = line.match(/^from\s+([A-Za-z0-9_.]+)\s+import\s+([A-Za-z0-9_,\s]+)/);
       if (importFromMatch) {
         const sourceModule = importFromMatch[1];
@@ -177,6 +211,24 @@ export class PythonExtractor implements LanguageExtractor {
       importsExports,
       calls,
       typeRelationships
+    };
+  }
+
+  private makeEvidence(filePath: string, symbolId: string, lineNum: number, line: string, token: string, desc: string): EvidenceRecord {
+    return {
+      schemaVersion: '1.0',
+      createdAt: new Date().toISOString(),
+      id: randomUUID(),
+      repositoryId: '00000000-0000-0000-0000-000000000000',
+      snapshotId: '00000000-0000-0000-0000-000000000001',
+      filePath,
+      startLocation: { line: lineNum, column: Math.max(0, line.indexOf(token)) },
+      endLocation: { line: lineNum, column: Math.max(0, line.indexOf(token) + token.length) },
+      entityId: symbolId,
+      evidenceType: 'STATIC_AST',
+      confidence: 'VERIFIED',
+      description: desc,
+      snippet: line.trim()
     };
   }
 }

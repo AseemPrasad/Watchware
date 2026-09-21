@@ -3,12 +3,17 @@ import { EvidenceRecordSchema } from './evidence.js';
 import { ConfidenceLevelSchema } from './common.js';
 
 export const SymbolKindSchema = z.enum([
+  'FILE',
+  'MODULE',
   'FUNCTION',
   'METHOD',
   'CLASS',
   'INTERFACE',
   'TYPE_ALIAS',
   'VARIABLE',
+  'CONSTANT',
+  'DECORATOR',
+  'ANNOTATION',
   'STRUCT',
   'ENUM',
   'PACKAGE',
@@ -17,10 +22,35 @@ export const SymbolKindSchema = z.enum([
   'DATABASE_COLUMN'
 ]);
 
+export const ResolutionStatusSchema = z.enum([
+  'DIRECTLY_VERIFIED',
+  'RESOLVED',
+  'UNRESOLVED',
+  'INFERRED'
+]);
+
+export const ExtractionProvenanceSchema = z.object({
+  parserName: z.string().min(1),
+  ruleId: z.string().min(1),
+  astNodeType: z.string().optional(),
+  checksum: z.string().optional(),
+  timestamp: z.string().min(1)
+});
+
 export const SourceLocationSchema = z.object({
   line: z.number().int().min(1),
   column: z.number().int().min(0),
   byteOffset: z.number().int().min(0).optional()
+});
+
+export const UnresolvedReferenceSchema = z.object({
+  id: z.string().min(1),
+  filePath: z.string().min(1),
+  referencedName: z.string().min(1),
+  expectedKind: SymbolKindSchema.optional(),
+  location: SourceLocationSchema,
+  reason: z.string().min(1),
+  resolutionStatus: z.literal('UNRESOLVED')
 });
 
 export const ParserDiagnosticSchema = z.object({
@@ -53,8 +83,10 @@ export const SyntaxNodeSummarySchema = z.object({
 export const SymbolDeclarationSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
+  qualifiedName: z.string().min(1),
   kind: SymbolKindSchema,
   filePath: z.string().min(1),
+  language: z.string().optional(),
   scope: z.string().optional(),
   exported: z.boolean(),
   location: z.object({
@@ -62,7 +94,9 @@ export const SymbolDeclarationSchema = z.object({
     end: SourceLocationSchema
   }),
   evidence: EvidenceRecordSchema,
-  confidence: ConfidenceLevelSchema
+  confidence: ConfidenceLevelSchema,
+  resolutionStatus: ResolutionStatusSchema.default('DIRECTLY_VERIFIED'),
+  provenance: ExtractionProvenanceSchema.optional()
 });
 
 export const SymbolReferenceSchema = z.object({
@@ -100,18 +134,22 @@ export const TypeRelationshipSchema = z.object({
 export const CodeSymbolSchema = z.object({
   id: z.string().min(1),
   name: z.string().min(1),
+  qualifiedName: z.string().optional(),
   kind: SymbolKindSchema,
   filePath: z.string().min(1),
   exported: z.boolean(),
   evidence: EvidenceRecordSchema,
-  confidence: ConfidenceLevelSchema
+  confidence: ConfidenceLevelSchema,
+  resolutionStatus: ResolutionStatusSchema.optional(),
+  provenance: ExtractionProvenanceSchema.optional()
 });
 
 export const DependencyEdgeSchema = z.object({
   sourceSymbolId: z.string().min(1),
   targetSymbolId: z.string().min(1),
   edgeType: z.enum(['CALLS', 'IMPORTS', 'INHERITS', 'USES_TYPE', 'QUERIES_TABLE']),
-  evidence: EvidenceRecordSchema
+  evidence: EvidenceRecordSchema,
+  resolutionStatus: ResolutionStatusSchema.optional()
 });
 
 export const ModuleComponentSchema = z.object({
@@ -128,10 +166,14 @@ export const SoftwareModelSchema = z.object({
   commitHash: z.string().min(1),
   modules: z.array(ModuleComponentSchema),
   dependencies: z.array(DependencyEdgeSchema),
+  unresolvedReferences: z.array(UnresolvedReferenceSchema).optional(),
   metadata: z.record(z.unknown())
 });
 
 export type SymbolKind = z.infer<typeof SymbolKindSchema>;
+export type ResolutionStatus = z.infer<typeof ResolutionStatusSchema>;
+export type ExtractionProvenance = z.infer<typeof ExtractionProvenanceSchema>;
+export type UnresolvedReference = z.infer<typeof UnresolvedReferenceSchema>;
 export type SourceLocation = z.infer<typeof SourceLocationSchema>;
 export type ParserDiagnostic = z.infer<typeof ParserDiagnosticSchema>;
 export type LanguageCapability = z.infer<typeof LanguageCapabilitySchema>;

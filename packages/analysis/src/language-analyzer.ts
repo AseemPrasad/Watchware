@@ -4,7 +4,8 @@ import {
   EvidenceRecord,
   LanguageCapability,
   ParserDiagnostic,
-  SoftwareModel
+  SoftwareModel,
+  UnresolvedReference
 } from '@watchware/contracts';
 import { LanguageCapabilityRegistry } from './language-registry.js';
 import { TreeSitterParserCapability, ParseOutput } from './tree-sitter-parser.js';
@@ -33,6 +34,7 @@ export interface RepositoryAnalysisResult {
   files: FileAnalysisResult[];
   symbols: CodeSymbol[];
   dependencies: DependencyEdge[];
+  unresolvedReferences: UnresolvedReference[];
   diagnostics: ParserDiagnostic[];
   softwareModel: SoftwareModel;
 }
@@ -185,6 +187,7 @@ export class LanguageAnalyzer {
       commitHash,
       modules,
       dependencies: resolved.dependencies,
+      unresolvedReferences: resolved.unresolvedReferences,
       metadata: {
         totalFilesAnalyzed: files.length,
         totalDiagnostics: allDiagnostics.length,
@@ -198,6 +201,7 @@ export class LanguageAnalyzer {
       files: fileResults,
       symbols: resolved.symbols,
       dependencies: resolved.dependencies,
+      unresolvedReferences: resolved.unresolvedReferences,
       diagnostics: allDiagnostics,
       softwareModel
     };

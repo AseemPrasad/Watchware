@@ -1,10 +1,16 @@
-import { CodeSymbol, DependencyEdge, EvidenceRecord } from '@watchware/contracts';
+import {
+  CodeSymbol,
+  DependencyEdge,
+  EvidenceRecord,
+  UnresolvedReference
+} from '@watchware/contracts';
 import { ExtractionResult } from './extractors/base-extractor.js';
 import { randomUUID } from 'crypto';
 
-export interface ResolvedAnalysisModel {
+export interface IncrementalResolutionModel {
   symbols: CodeSymbol[];
   dependencies: DependencyEdge[];
+  unresolvedReferences: UnresolvedReference[];
 }
 
 export class SymbolResolverCapability {
@@ -12,24 +18,28 @@ export class SymbolResolverCapability {
     extractionResults: ExtractionResult[],
     repoId: string = '00000000-0000-0000-0000-000000000000',
     snapshotId: string = '00000000-0000-0000-0000-000000000001'
-  ): ResolvedAnalysisModel {
+  ): IncrementalResolutionModel {
     const symbols: CodeSymbol[] = [];
     const dependencies: DependencyEdge[] = [];
+    const unresolvedReferences: UnresolvedReference[] = [];
 
     const symbolMap = new Map<string, CodeSymbol>();
     const symbolNameLookup = new Map<string, CodeSymbol[]>();
 
-    // 1. Build CodeSymbol list and lookup indices
+    // Pass 1: Extract & Index all directly verified symbols locally
     for (const res of extractionResults) {
       for (const decl of res.declarations) {
         const codeSym: CodeSymbol = {
           id: decl.id,
           name: decl.name,
+          qualifiedName: decl.qualifiedName,
           kind: decl.kind,
           filePath: decl.filePath,
           exported: decl.exported,
           evidence: decl.evidence,
-          confidence: decl.confidence
+          confidence: decl.confidence,
+          resolutionStatus: 'DIRECTLY_VERIFIED',
+          provenance: decl.provenance
         };
 
         symbols.push(codeSym);
@@ -41,14 +51,15 @@ export class SymbolResolverCapability {
       }
     }
 
-    // 2. Resolve Call site dependencies
+    // Pass 2: Incremental Cross-File Binding & Unresolved Target Tracking
     for (const res of extractionResults) {
+      // Resolve Call Sites
       for (const call of res.calls) {
         const targetSyms = symbolNameLookup.get(call.calleeName);
+        const callerId = call.callerSymbolId || `${res.filePath}:main`;
+
         if (targetSyms && targetSyms.length > 0) {
           const target = targetSyms[0];
-          const callerId = call.callerSymbolId || `${res.filePath}:main`;
-
           const evidence: EvidenceRecord = {
             schemaVersion: '1.0',
             createdAt: new Date().toISOString(),
@@ -61,7 +72,7 @@ export class SymbolResolverCapability {
             entityId: `${callerId}->${target.id}`,
             evidenceType: 'STATIC_AST',
             confidence: 'VERIFIED',
-            description: `Call resolution: ${call.calleeName}`,
+            description: `Cross-file call resolved: ${call.calleeName} -> ${target.qualifiedName || target.name}`,
             snippet: `Call site for ${call.calleeName}`
           };
 
@@ -69,12 +80,24 @@ export class SymbolResolverCapability {
             sourceSymbolId: callerId,
             targetSymbolId: target.id,
             edgeType: 'CALLS',
-            evidence
+            evidence,
+            resolutionStatus: 'RESOLVED'
+          });
+        } else {
+          // Explicitly track unresolved calls instead of fabricating edges
+          unresolvedReferences.push({
+            id: randomUUID(),
+            filePath: res.filePath,
+            referencedName: call.calleeName,
+            expectedKind: 'FUNCTION',
+            location: call.location,
+            reason: `Static resolution target symbol '${call.calleeName}' not found in analyzed codebase scope`,
+            resolutionStatus: 'UNRESOLVED'
           });
         }
       }
 
-      // 3. Resolve Type relationships (EXTENDS / IMPLEMENTS)
+      // Resolve Type Relationships (EXTENDS / IMPLEMENTS)
       for (const rel of res.typeRelationships) {
         const sourceSyms = symbolNameLookup.get(rel.sourceTypeName);
         const targetSyms = symbolNameLookup.get(rel.targetTypeName);
@@ -82,7 +105,6 @@ export class SymbolResolverCapability {
         if (sourceSyms && sourceSyms.length > 0 && targetSyms && targetSyms.length > 0) {
           const source = sourceSyms[0];
           const target = targetSyms[0];
-
           const edgeType = rel.relationshipType === 'EXTENDS' ? 'INHERITS' : 'USES_TYPE';
 
           const evidence: EvidenceRecord = {
@@ -97,7 +119,7 @@ export class SymbolResolverCapability {
             entityId: `${source.id}->${target.id}`,
             evidenceType: 'STATIC_AST',
             confidence: 'VERIFIED',
-            description: `Type relationship (${rel.relationshipType}): ${rel.sourceTypeName} -> ${rel.targetTypeName}`,
+            description: `Type relationship resolved (${rel.relationshipType}): ${source.name} -> ${target.name}`,
             snippet: `Type relationship: ${rel.sourceTypeName} ${rel.relationshipType} ${rel.targetTypeName}`
           };
 
@@ -105,7 +127,18 @@ export class SymbolResolverCapability {
             sourceSymbolId: source.id,
             targetSymbolId: target.id,
             edgeType,
-            evidence
+            evidence,
+            resolutionStatus: 'RESOLVED'
+          });
+        } else if (sourceSyms && sourceSyms.length > 0 && (!targetSyms || targetSyms.length === 0)) {
+          unresolvedReferences.push({
+            id: randomUUID(),
+            filePath: res.filePath,
+            referencedName: rel.targetTypeName,
+            expectedKind: 'CLASS',
+            location: rel.location,
+            reason: `Type target '${rel.targetTypeName}' referenced by '${rel.sourceTypeName}' could not be resolved`,
+            resolutionStatus: 'UNRESOLVED'
           });
         }
       }
@@ -113,7 +146,8 @@ export class SymbolResolverCapability {
 
     return {
       symbols,
-      dependencies
+      dependencies,
+      unresolvedReferences
     };
   }
 }

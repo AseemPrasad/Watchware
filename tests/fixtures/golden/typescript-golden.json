@@ -1,0 +1,13 @@
+{
+  "languageId": "typescript",
+  "expectedSymbols": [
+    { "name": "Service", "kind": "INTERFACE", "exported": true },
+    { "name": "BaseService", "kind": "CLASS", "exported": true },
+    { "name": "UserService", "kind": "CLASS", "exported": true },
+    { "name": "createService", "kind": "FUNCTION", "exported": true }
+  ],
+  "expectedRelationships": [
+    { "sourceTypeName": "UserService", "targetTypeName": "BaseService", "relationshipType": "EXTENDS" },
+    { "sourceTypeName": "UserService", "targetTypeName": "Service", "relationshipType": "IMPLEMENTS" }
+  ]
+}

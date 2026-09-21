@@ -1,0 +1,13 @@
+{
+  "languageId": "python",
+  "expectedSymbols": [
+    { "name": "BaseHandler", "kind": "CLASS", "exported": true },
+    { "name": "DataProcessor", "kind": "CLASS", "exported": true },
+    { "name": "handle", "kind": "METHOD", "exported": true },
+    { "name": "process", "kind": "METHOD", "exported": true },
+    { "name": "run_app", "kind": "FUNCTION", "exported": true }
+  ],
+  "expectedRelationships": [
+    { "sourceTypeName": "DataProcessor", "targetTypeName": "BaseHandler", "relationshipType": "EXTENDS" }
+  ]
+}

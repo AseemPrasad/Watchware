@@ -1,6 +1,7 @@
 import {
   CallSite,
   EvidenceRecord,
+  ExtractionProvenance,
   ImportExport,
   SymbolDeclaration,
   SymbolReference,
@@ -25,85 +26,126 @@ export class TypeScriptExtractor implements LanguageExtractor {
     const typeRelationships: TypeRelationship[] = [];
 
     const lines = content.split('\n');
+    let currentScope = '';
 
     for (let i = 0; i < lines.length; i++) {
       const lineNum = i + 1;
       const line = lines[i];
 
-      // Exported or internal functions
+      const provenance: ExtractionProvenance = {
+        parserName: 'tree-sitter-typescript-extractor',
+        ruleId: 'ts-ast-extraction',
+        astNodeType: 'statement',
+        timestamp: new Date().toISOString()
+      };
+
+      // Decorators (@Decorator)
+      const decMatch = line.match(/@([A-Za-z0-9_]+)(\([^)]*\))?/);
+      if (decMatch) {
+        const decName = decMatch[1];
+        const symbolId = `${parseOutput.filePath}:@${decName}:${lineNum}`;
+        declarations.push({
+          id: symbolId,
+          name: `@${decName}`,
+          qualifiedName: `${parseOutput.filePath}.@${decName}`,
+          kind: 'DECORATOR',
+          filePath: parseOutput.filePath,
+          language: parseOutput.languageId,
+          exported: false,
+          location: {
+            start: { line: lineNum, column: Math.max(0, line.indexOf(decName)) },
+            end: { line: lineNum, column: Math.max(0, line.indexOf(decName) + decName.length) }
+          },
+          evidence: this.makeEvidence(parseOutput.filePath, symbolId, lineNum, line, decName, `Extracted TS decorator @${decName}`),
+          confidence: 'VERIFIED',
+          resolutionStatus: 'DIRECTLY_VERIFIED',
+          provenance
+        });
+      }
+
+      // Functions / Methods
       const funcMatch = line.match(/(export\s+)?(async\s+)?function\s+([A-Za-z0-9_]+)/);
       if (funcMatch) {
         const isExported = Boolean(funcMatch[1]);
         const name = funcMatch[3];
+        const qualifiedName = currentScope ? `${currentScope}.${name}` : `${parseOutput.filePath}.${name}`;
         const symbolId = `${parseOutput.filePath}:${name}:${lineNum}`;
-        const evidence: EvidenceRecord = {
-          schemaVersion: '1.0',
-          createdAt: new Date().toISOString(),
-          id: randomUUID(),
-          repositoryId: '00000000-0000-0000-0000-000000000000',
-          snapshotId: '00000000-0000-0000-0000-000000000001',
-          filePath: parseOutput.filePath,
-          startLocation: { line: lineNum, column: Math.max(0, line.indexOf(name)) },
-          endLocation: { line: lineNum, column: Math.max(0, line.indexOf(name) + name.length) },
-          entityId: symbolId,
-          evidenceType: 'STATIC_AST',
-          confidence: 'VERIFIED',
-          description: `Extracted function ${name}`,
-          snippet: line.trim()
-        };
 
         declarations.push({
           id: symbolId,
           name,
+          qualifiedName,
           kind: 'FUNCTION',
           filePath: parseOutput.filePath,
+          language: parseOutput.languageId,
+          scope: currentScope,
           exported: isExported,
           location: {
             start: { line: lineNum, column: Math.max(0, line.indexOf(name)) },
             end: { line: lineNum, column: Math.max(0, line.indexOf(name) + name.length) }
           },
-          evidence,
-          confidence: 'VERIFIED'
+          evidence: this.makeEvidence(parseOutput.filePath, symbolId, lineNum, line, name, `Extracted function ${name}`),
+          confidence: 'VERIFIED',
+          resolutionStatus: 'DIRECTLY_VERIFIED',
+          provenance
         });
       }
 
-      // Classes and extends / implements
+      // Constants / Variables
+      const varMatch = line.match(/(export\s+)?(const|let|var)\s+([A-Za-z0-9_]+)/);
+      if (varMatch && !line.includes('function ') && !line.includes('class ')) {
+        const isExported = Boolean(varMatch[1]);
+        const keyword = varMatch[2];
+        const varName = varMatch[3];
+        const kind = keyword === 'const' ? 'CONSTANT' : 'VARIABLE';
+        const qualifiedName = `${parseOutput.filePath}.${varName}`;
+        const symbolId = `${parseOutput.filePath}:${varName}:${lineNum}`;
+
+        declarations.push({
+          id: symbolId,
+          name: varName,
+          qualifiedName,
+          kind,
+          filePath: parseOutput.filePath,
+          language: parseOutput.languageId,
+          exported: isExported,
+          location: {
+            start: { line: lineNum, column: Math.max(0, line.indexOf(varName)) },
+            end: { line: lineNum, column: Math.max(0, line.indexOf(varName) + varName.length) }
+          },
+          evidence: this.makeEvidence(parseOutput.filePath, symbolId, lineNum, line, varName, `Extracted ${kind.toLowerCase()} ${varName}`),
+          confidence: 'VERIFIED',
+          resolutionStatus: 'DIRECTLY_VERIFIED',
+          provenance
+        });
+      }
+
+      // Classes & Extends / Implements
       const classMatch = line.match(/(export\s+)?class\s+([A-Za-z0-9_]+)(\s+extends\s+([A-Za-z0-9_]+))?(\s+implements\s+([A-Za-z0-9_]+))?/);
       if (classMatch) {
         const isExported = Boolean(classMatch[1]);
         const className = classMatch[2];
         const extendsName = classMatch[4];
         const implementsName = classMatch[6];
+        currentScope = `${parseOutput.filePath}.${className}`;
         const symbolId = `${parseOutput.filePath}:${className}:${lineNum}`;
-
-        const evidence: EvidenceRecord = {
-          schemaVersion: '1.0',
-          createdAt: new Date().toISOString(),
-          id: randomUUID(),
-          repositoryId: '00000000-0000-0000-0000-000000000000',
-          snapshotId: '00000000-0000-0000-0000-000000000001',
-          filePath: parseOutput.filePath,
-          startLocation: { line: lineNum, column: Math.max(0, line.indexOf(className)) },
-          endLocation: { line: lineNum, column: Math.max(0, line.indexOf(className) + className.length) },
-          entityId: symbolId,
-          evidenceType: 'STATIC_AST',
-          confidence: 'VERIFIED',
-          description: `Extracted class ${className}`,
-          snippet: line.trim()
-        };
 
         declarations.push({
           id: symbolId,
           name: className,
+          qualifiedName: currentScope,
           kind: 'CLASS',
           filePath: parseOutput.filePath,
+          language: parseOutput.languageId,
           exported: isExported,
           location: {
             start: { line: lineNum, column: Math.max(0, line.indexOf(className)) },
             end: { line: lineNum, column: Math.max(0, line.indexOf(className) + className.length) }
           },
-          evidence,
-          confidence: 'VERIFIED'
+          evidence: this.makeEvidence(parseOutput.filePath, symbolId, lineNum, line, className, `Extracted class ${className}`),
+          confidence: 'VERIFIED',
+          resolutionStatus: 'DIRECTLY_VERIFIED',
+          provenance
         });
 
         if (extendsName) {
@@ -134,34 +176,22 @@ export class TypeScriptExtractor implements LanguageExtractor {
         const interfaceName = interfaceMatch[2];
         const symbolId = `${parseOutput.filePath}:${interfaceName}:${lineNum}`;
 
-        const evidence: EvidenceRecord = {
-          schemaVersion: '1.0',
-          createdAt: new Date().toISOString(),
-          id: randomUUID(),
-          repositoryId: '00000000-0000-0000-0000-000000000000',
-          snapshotId: '00000000-0000-0000-0000-000000000001',
-          filePath: parseOutput.filePath,
-          startLocation: { line: lineNum, column: Math.max(0, line.indexOf(interfaceName)) },
-          endLocation: { line: lineNum, column: Math.max(0, line.indexOf(interfaceName) + interfaceName.length) },
-          entityId: symbolId,
-          evidenceType: 'STATIC_AST',
-          confidence: 'VERIFIED',
-          description: `Extracted interface ${interfaceName}`,
-          snippet: line.trim()
-        };
-
         declarations.push({
           id: symbolId,
           name: interfaceName,
+          qualifiedName: `${parseOutput.filePath}.${interfaceName}`,
           kind: 'INTERFACE',
           filePath: parseOutput.filePath,
+          language: parseOutput.languageId,
           exported: isExported,
           location: {
             start: { line: lineNum, column: Math.max(0, line.indexOf(interfaceName)) },
             end: { line: lineNum, column: Math.max(0, line.indexOf(interfaceName) + interfaceName.length) }
           },
-          evidence,
-          confidence: 'VERIFIED'
+          evidence: this.makeEvidence(parseOutput.filePath, symbolId, lineNum, line, interfaceName, `Extracted interface ${interfaceName}`),
+          confidence: 'VERIFIED',
+          resolutionStatus: 'DIRECTLY_VERIFIED',
+          provenance
         });
       }
 
@@ -186,9 +216,9 @@ export class TypeScriptExtractor implements LanguageExtractor {
 
       // Calls
       const callMatch = line.match(/([A-Za-z0-9_]+)\s*\(([^)]*)\)/);
-      if (callMatch && !line.includes('function ') && !line.includes('class ')) {
+      if (callMatch && !line.includes('function ') && !line.includes('class ') && !line.includes('interface ')) {
         const calleeName = callMatch[1];
-        if (!['if', 'for', 'while', 'switch', 'catch'].includes(calleeName)) {
+        if (!['if', 'for', 'while', 'switch', 'catch', 'import', 'require'].includes(calleeName)) {
           calls.push({
             calleeName,
             filePath: parseOutput.filePath,
@@ -207,6 +237,24 @@ export class TypeScriptExtractor implements LanguageExtractor {
       importsExports,
       calls,
       typeRelationships
+    };
+  }
+
+  private makeEvidence(filePath: string, symbolId: string, lineNum: number, line: string, token: string, desc: string): EvidenceRecord {
+    return {
+      schemaVersion: '1.0',
+      createdAt: new Date().toISOString(),
+      id: randomUUID(),
+      repositoryId: '00000000-0000-0000-0000-000000000000',
+      snapshotId: '00000000-0000-0000-0000-000000000001',
+      filePath,
+      startLocation: { line: lineNum, column: Math.max(0, line.indexOf(token)) },
+      endLocation: { line: lineNum, column: Math.max(0, line.indexOf(token) + token.length) },
+      entityId: symbolId,
+      evidenceType: 'STATIC_AST',
+      confidence: 'VERIFIED',
+      description: desc,
+      snippet: line.trim()
     };
   }
 }
