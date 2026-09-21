@@ -74,6 +74,46 @@ export const LearningModelSchema = z.object({
   })
 });
 
+export const TeachingUnitAnswerabilitySchema = z.enum([
+  'FULLY_ANSWERABLE',
+  'INSUFFICIENT_EVIDENCE',
+  'UNKNOWN'
+]);
+
+export const TeachingUnitClaimSchema = z.object({
+  id: z.string().min(1),
+  statement: z.string().min(1),
+  confidence: ConfidenceLevelSchema.default('VERIFIED'),
+  evidenceRefIds: z.array(z.string()).default([]),
+  isFactualNarrative: z.boolean().default(true)
+});
+
+export const TeachingUnitVisualPlanSchema = z.object({
+  suggestedSceneType: z.string().min(1),
+  focusedNodeIds: z.array(z.string()).default([]),
+  diagramType: z.string().optional()
+});
+
+export const StructuredTeachingUnitSchema = z.object({
+  id: z.string().min(1),
+  question: z.string().min(1),
+  title: z.string().min(1),
+  answer: z.string().min(1),
+  explanation: z.string().min(1),
+  claims: z.array(TeachingUnitClaimSchema).default([]),
+  evidence: z.array(EvidenceRecordSchema).default([]),
+  confidence: ConfidenceLevelSchema.default('VERIFIED'),
+  answerability: TeachingUnitAnswerabilitySchema.default('FULLY_ANSWERABLE'),
+  visualPlan: TeachingUnitVisualPlanSchema,
+  sourceLocations: z.array(z.object({
+    filePath: z.string(),
+    startLine: z.number().optional(),
+    endLine: z.number().optional()
+  })).default([]),
+  takeaway: z.string().min(1),
+  relatedQuestions: z.array(z.string()).default([])
+});
+
 export type UserLearningIntent = z.infer<typeof UserLearningIntentSchema>;
 export type Answerability = z.infer<typeof AnswerabilitySchema>;
 export type AnticipatedQuestion = z.infer<typeof AnticipatedQuestionSchema>;
@@ -81,4 +121,9 @@ export type ConceptBeat = z.infer<typeof ConceptBeatSchema>;
 export type LearningChapter = z.infer<typeof LearningChapterSchema>;
 export type SessionPartition = z.infer<typeof SessionPartitionSchema>;
 export type LearningModel = z.infer<typeof LearningModelSchema>;
+export type TeachingUnitAnswerability = z.infer<typeof TeachingUnitAnswerabilitySchema>;
+export type TeachingUnitClaim = z.infer<typeof TeachingUnitClaimSchema>;
+export type TeachingUnitVisualPlan = z.infer<typeof TeachingUnitVisualPlanSchema>;
+export type StructuredTeachingUnit = z.infer<typeof StructuredTeachingUnitSchema>;
+
 

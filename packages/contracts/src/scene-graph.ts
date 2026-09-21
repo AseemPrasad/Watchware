@@ -1,17 +1,38 @@
 import { z } from 'zod';
 import { EvidenceRecordSchema } from './evidence.js';
+import { ConfidenceLevelSchema } from './common.js';
 
-export const VisualNodeTypeSchema = z.enum([
-  'CODE_FILE',
-  'SYMBOL_HIGHLIGHT',
-  'FLOW_NODE',
-  'CALLOUT_CARD',
-  'ARCHITECTURE_DIAGRAM'
+export const CanonicalSceneTypeSchema = z.enum([
+  'SYSTEM_OVERVIEW',
+  'ARCHITECTURE_MAP',
+  'REQUEST_TRACE',
+  'DATA_FLOW',
+  'STATE_MACHINE',
+  'DEPENDENCY_REVEAL',
+  'DATABASE_EXPLORATION',
+  'CODE_HIGHLIGHT',
+  'EVENT_FLOW',
+  'TIMELINE',
+  'BEFORE_AFTER',
+  'FAILURE_BRANCH',
+  'COMPARISON',
+  'QUESTION_CARD',
+  'EXPLANATION',
+  'TAKEAWAY'
 ]);
 
-export const LegacySceneVisualNodeSchema = z.object({
+export const SceneVisualNodeSchema = z.object({
   id: z.string().min(1),
-  type: VisualNodeTypeSchema,
+  type: z.enum([
+    'RECTANGLE',
+    'CIRCLE',
+    'DATABASE_TABLE',
+    'CODE_BLOCK',
+    'CALLOUT',
+    'STEP_CARD',
+    'ARROW_EDGE',
+    'STATE_BADGE'
+  ]),
   label: z.string(),
   position: z.object({
     x: z.number(),
@@ -19,33 +40,70 @@ export const LegacySceneVisualNodeSchema = z.object({
     width: z.number().optional(),
     height: z.number().optional()
   }),
-  content: z.record(z.unknown()),
-  evidenceRefId: z.string().optional()
+  style: z.object({
+    fill: z.string().optional(),
+    stroke: z.string().optional(),
+    color: z.string().optional(),
+    highlighted: z.boolean().optional()
+  }).optional(),
+  content: z.record(z.unknown()).default({}),
+  evidenceId: z.string().optional()
 });
 
-export const SceneTimelineKeyframeSchema = z.object({
-  timestampMs: z.number().nonnegative(),
+export const SceneTransitionSchema = z.object({
+  fromStepIndex: z.number().int().nonnegative(),
+  toStepIndex: z.number().int().nonnegative(),
   durationMs: z.number().positive(),
-  activeNodeIds: z.array(z.string()),
-  highlightedRanges: z.array(z.object({
-    filePath: z.string(),
-    startLine: z.number(),
-    endLine: z.number()
-  })),
-  narrativeSubtitles: z.string().optional(),
-  audioAssetUrl: z.string().optional()
+  easing: z.enum(['LINEAR', 'EASE_IN_OUT', 'BOUNCE']).default('EASE_IN_OUT'),
+  action: z.enum(['HIGHLIGHT', 'ZOOM', 'REVEAL', 'PATH_TRACE', 'STATE_CHANGE'])
 });
 
-export const SceneGraphSchema = z.object({
+export const SceneNarrationSegmentSchema = z.object({
+  id: z.string().min(1),
+  stepIndex: z.number().int().nonnegative(),
+  subtitleText: z.string().min(1),
+  audioUrl: z.string().optional()
+});
+
+export const SceneInteractionTargetSchema = z.object({
+  id: z.string().min(1),
+  targetNodeId: z.string().min(1),
+  interactionType: z.enum(['CLICK_EXPLORE', 'HOVER_INSPECT', 'EXPAND_CODE']),
+  label: z.string().min(1),
+  detailPayload: z.record(z.unknown()).default({})
+});
+
+export const CanonicalSceneSchema = z.object({
+  id: z.string().min(1),
+  sceneVersion: z.literal(1).default(1),
+  type: CanonicalSceneTypeSchema,
+  title: z.string().min(1),
+  durationMs: z.number().positive(),
+  prerequisiteSceneIds: z.array(z.string()).default([]),
+  nodes: z.array(SceneVisualNodeSchema).default([]),
+  transitions: z.array(SceneTransitionSchema).default([]),
+  narration: z.array(SceneNarrationSegmentSchema).default([]),
+  evidence: z.array(EvidenceRecordSchema).default([]),
+  interactions: z.array(SceneInteractionTargetSchema).default([]),
+  semanticClaims: z.array(z.object({
+    claim: z.string(),
+    confidence: ConfidenceLevelSchema
+  })).default([])
+});
+
+export const CanonicalSceneGraphSchema = z.object({
   version: z.literal('1.0'),
   chapterId: z.string().min(1),
   totalDurationMs: z.number().positive(),
-  nodes: z.array(LegacySceneVisualNodeSchema),
-  keyframes: z.array(SceneTimelineKeyframeSchema),
-  evidenceList: z.array(EvidenceRecordSchema)
+  scenes: z.array(CanonicalSceneSchema),
+  evidenceList: z.array(EvidenceRecordSchema).default([])
 });
 
-export type VisualNodeType = z.infer<typeof VisualNodeTypeSchema>;
-export type LegacySceneVisualNode = z.infer<typeof LegacySceneVisualNodeSchema>;
-export type SceneTimelineKeyframe = z.infer<typeof SceneTimelineKeyframeSchema>;
-export type SceneGraph = z.infer<typeof SceneGraphSchema>;
+export type CanonicalSceneType = z.infer<typeof CanonicalSceneTypeSchema>;
+export type SceneVisualNode = z.infer<typeof SceneVisualNodeSchema>;
+export type SceneTransition = z.infer<typeof SceneTransitionSchema>;
+export type SceneNarrationSegment = z.infer<typeof SceneNarrationSegmentSchema>;
+export type SceneInteractionTarget = z.infer<typeof SceneInteractionTargetSchema>;
+export type CanonicalScene = z.infer<typeof CanonicalSceneSchema>;
+export type CanonicalSceneGraph = z.infer<typeof CanonicalSceneGraphSchema>;
+

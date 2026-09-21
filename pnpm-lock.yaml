@@ -254,6 +254,22 @@ importers:
         specifier: ^5.3.3
         version: 5.9.3
 
+  packages/renderer:
+    dependencies:
+      '@watchware/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@watchware/errors':
+        specifier: workspace:*
+        version: link:../errors
+      zod:
+        specifier: ^3.22.4
+        version: 3.25.76
+    devDependencies:
+      typescript:
+        specifier: ^5.3.3
+        version: 5.9.3
+
   packages/sandbox:
     dependencies:
       '@watchware/config':
@@ -275,6 +291,22 @@ importers:
       '@types/node':
         specifier: ^20.11.0
         version: 20.19.43
+      typescript:
+        specifier: ^5.3.3
+        version: 5.9.3
+
+  packages/scene:
+    dependencies:
+      '@watchware/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@watchware/errors':
+        specifier: workspace:*
+        version: link:../errors
+      zod:
+        specifier: ^3.22.4
+        version: 3.25.76
+    devDependencies:
       typescript:
         specifier: ^5.3.3
         version: 5.9.3

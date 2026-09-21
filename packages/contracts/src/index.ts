@@ -23,15 +23,38 @@ export {
   LearningChapterSchema,
   SessionPartitionSchema,
   LearningModelSchema as CanonicalLearningModelSchema,
+  StructuredTeachingUnitSchema,
+  TeachingUnitClaimSchema,
+  TeachingUnitVisualPlanSchema,
+  TeachingUnitAnswerabilitySchema,
   UserLearningIntent,
   Answerability,
   AnticipatedQuestion,
   ConceptBeat,
   LearningChapter,
   SessionPartition,
-  LearningModel as CanonicalLearningModel
+  LearningModel as CanonicalLearningModel,
+  StructuredTeachingUnit,
+  TeachingUnitClaim,
+  TeachingUnitVisualPlan,
+  TeachingUnitAnswerability
 } from './learning-model.js';
-export * from './scene-graph.js';
+export {
+  CanonicalSceneTypeSchema,
+  SceneVisualNodeSchema as CanonicalSceneVisualNodeSchema,
+  SceneTransitionSchema,
+  SceneNarrationSegmentSchema,
+  SceneInteractionTargetSchema,
+  CanonicalSceneSchema,
+  CanonicalSceneGraphSchema,
+  CanonicalSceneType,
+  SceneVisualNode as CanonicalSceneVisualNode,
+  SceneTransition,
+  SceneNarrationSegment,
+  SceneInteractionTarget,
+  CanonicalScene,
+  CanonicalSceneGraph
+} from './scene-graph.js';
 export * from './session-model.js';
 export * from './job-checkpoint.js';
 export * from './knowledge-graph.js';
