@@ -1,11 +1,17 @@
 import { FastifyInstance } from 'fastify';
 import { RepositorySubmissionRequestSchema } from '@watchware/contracts';
 import { WatchwareDatabaseClient, SnapshotRepository } from '@watchware/db';
+import { MockGitHubProvider, TokenVaultService } from '@watchware/github';
 import { normalizeGitHubUrl } from '../utils/github-url-normalizer.js';
 import { ValidationError } from '@watchware/errors';
 import { randomUUID } from 'crypto';
 
-export async function repositoryRoutes(server: FastifyInstance, db: WatchwareDatabaseClient) {
+export async function repositoryRoutes(
+  server: FastifyInstance,
+  db: WatchwareDatabaseClient,
+  githubProvider: MockGitHubProvider = new MockGitHubProvider(),
+  tokenVault: TokenVaultService = new TokenVaultService()
+) {
   const snapshotRepo = new SnapshotRepository(db);
 
   // POST /api/repositories/submit
@@ -19,9 +25,24 @@ export async function repositoryRoutes(server: FastifyInstance, db: WatchwareDat
 
     const { repositoryUrl, learningIntent, depth, branchRef, targetAreas } = parseResult.data;
     const normalized = normalizeGitHubUrl(repositoryUrl, branchRef);
+    const token = request.headers['x-github-token'] as string | undefined;
 
-    // 1. Find or create Repository
-    let repository = await snapshotRepo.findSnapshotByCommit(normalized.canonicalUrl, 'any');
+    // 1. Fetch Repository Metadata & verify access via GitHub Provider
+    const metadata = await githubProvider.getRepositoryMetadata(
+      normalized.owner,
+      normalized.repository,
+      token
+    );
+
+    // 2. Resolve requested ref (e.g., 'main') to an IMMUTABLE 40-character Commit SHA
+    const pinnedCommitSha = await githubProvider.resolveRefToCommitSha(
+      normalized.owner,
+      normalized.repository,
+      normalized.requestedRef,
+      token
+    );
+
+    // 3. Find or Create Repository Record
     let repoRecord = Array.from(db.getTable('repositories').values()).find(
       (r) => r.url === normalized.canonicalUrl
     );
@@ -35,22 +56,20 @@ export async function repositoryRoutes(server: FastifyInstance, db: WatchwareDat
         url: normalized.canonicalUrl,
         owner: normalized.owner,
         name: normalized.repository,
-        defaultBranch: normalized.requestedRef,
+        defaultBranch: metadata.defaultBranch,
         metadata: {
           submittedBy: request.user?.id,
           learningIntent,
           depth,
-          targetAreas: targetAreas ?? []
+          targetAreas: targetAreas ?? [],
+          isPrivate: metadata.isPrivate
         }
       };
       await snapshotRepo.createRepository(repoRecord);
     }
 
-    // 2. Compute snapshot commit identity
-    const commitHash = `commit_${normalized.requestedRef}_head`;
-
-    // 3. Find or create Snapshot
-    let snapshotRecord = await snapshotRepo.findSnapshotByCommit(repoRecord.id, commitHash);
+    // 4. Find or Create Immutable RepositorySnapshot Record (PINNED to exact commit SHA)
+    let snapshotRecord = await snapshotRepo.findSnapshotByCommit(repoRecord.id, pinnedCommitSha);
     if (!snapshotRecord) {
       const snapshotId = randomUUID();
       snapshotRecord = {
@@ -58,14 +77,14 @@ export async function repositoryRoutes(server: FastifyInstance, db: WatchwareDat
         createdAt: new Date().toISOString(),
         id: snapshotId,
         repositoryId: repoRecord.id,
-        commitHash,
-        treeHash: `tree_${commitHash}`,
+        commitHash: pinnedCommitSha, // PINNED TO IMMUTABLE SHA
+        treeHash: `tree_${pinnedCommitSha}`,
         snapshotTimestamp: new Date().toISOString()
       };
       await snapshotRepo.createSnapshot(snapshotRecord);
     }
 
-    // 4. Job Deduplication Check: Prevent duplicate work for same immutable snapshot
+    // 5. Job Deduplication Check: Check for existing job on this exact pinned commit SHA
     const jobsTable = db.getTable('analysis_jobs');
     let existingJob = Array.from(jobsTable.values()).find(
       (job) => job.snapshotId === snapshotRecord.id && (job.status === 'RUNNING' || job.status === 'COMPLETED' || job.status === 'PENDING')
@@ -75,11 +94,12 @@ export async function repositoryRoutes(server: FastifyInstance, db: WatchwareDat
       return reply.status(200).send({
         job: existingJob,
         isDuplicate: true,
-        message: 'Analysis job already exists for this repository snapshot. Returning existing job.'
+        pinnedCommitSha,
+        message: 'Analysis job already exists for this pinned repository snapshot SHA. Returning existing job.'
       });
     }
 
-    // 5. Create new AnalysisJob
+    // 6. Create New AnalysisJob
     const jobId = randomUUID();
     const stageId = randomUUID();
     const newJob = {
@@ -108,6 +128,7 @@ export async function repositoryRoutes(server: FastifyInstance, db: WatchwareDat
     return reply.status(201).send({
       job: newJob,
       isDuplicate: false,
+      pinnedCommitSha,
       message: 'Analysis job created successfully.'
     });
   });

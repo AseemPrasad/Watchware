@@ -14,6 +14,8 @@ Watchware is an asynchronous software-to-understanding compiler that transforms 
 | `@watchware/logger` | COMPLETED | Structured JSON logger interface |
 | `@watchware/contracts` | COMPLETED | All 21 versioned cross-service Zod schemas + submission contracts + JSON Schema generator |
 | `@watchware/db` | COMPLETED | PostgreSQL relational model (20 tables, DDL statements, indexes, repositories, seed script) |
+| `@watchware/github` | COMPLETED | `GitHubProvider` interface, `MockGitHubProvider`, `OctokitGitHubProvider`, secure `TokenVaultService` |
+| Immutable Commit SHA Pinning | COMPLETED | Submission API resolves branch refs (`main`) to exact 40-char commit SHAs (`main -> SHA -> snapshot`) |
 | Control-Plane API (`apps/api`) | COMPLETED | Endpoints for repo submission, job status, stages, repos, snapshots, sessions, chapters, scenes |
 | GitHub URL Normalizer & Deduplication | COMPLETED | Normalizes GitHub URLs into `(owner, repo, ref)` and deduplicates identical snapshot submissions |
 | Auth & Scoping Boundaries | COMPLETED | Bearer token / `x-user-id` middleware & private repository scoping |

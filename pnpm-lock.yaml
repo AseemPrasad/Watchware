@@ -38,6 +38,9 @@ importers:
       '@watchware/errors':
         specifier: workspace:*
         version: link:../../packages/errors
+      '@watchware/github':
+        specifier: workspace:*
+        version: link:../../packages/github
       '@watchware/logger':
         specifier: workspace:*
         version: link:../../packages/logger
@@ -187,6 +190,31 @@ importers:
 
   packages/errors:
     devDependencies:
+      typescript:
+        specifier: ^5.3.3
+        version: 5.9.3
+
+  packages/github:
+    dependencies:
+      '@watchware/config':
+        specifier: workspace:*
+        version: link:../config
+      '@watchware/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@watchware/errors':
+        specifier: workspace:*
+        version: link:../errors
+      '@watchware/logger':
+        specifier: workspace:*
+        version: link:../logger
+      zod:
+        specifier: ^3.22.4
+        version: 3.25.76
+    devDependencies:
+      '@types/node':
+        specifier: ^20.11.0
+        version: 20.19.43
       typescript:
         specifier: ^5.3.3
         version: 5.9.3

@@ -14,6 +14,7 @@
     "@watchware/contracts": "workspace:*",
     "@watchware/db": "workspace:*",
     "@watchware/errors": "workspace:*",
+    "@watchware/github": "workspace:*",
     "@watchware/logger": "workspace:*",
     "fastify": "^4.26.0"
   },
