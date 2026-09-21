@@ -23,7 +23,7 @@ Watchware is an asynchronous software-to-understanding compiler that transforms 
 | Pipeline Resumability Test Harness | COMPLETED | Integration test verifying failure simulation at `SCENE_COMPILE` and resume from valid `SEMANTIC_SYNTHESIS` checkpoint |
 | `apps/worker` | COMPLETED | Worker process initialized with 13-stage durable pipeline runner & concurrency pool (5 workers) |
 | `@watchware/sandbox` | COMPLETED | Repository Workspace Subsystem with isolated ephemeral directory, path traversal safety, symlink checks, resource limits, file classifier, secret scanner & redaction engine |
-| `@watchware/analysis` | COMPLETED | Tree-sitter analyzer (TS, JS, Python, Java, Go, Rust/C#/C++/PHP plugins), multi-layered dependency graph engine, specialized domain extractors (API, Database, Config, Tests), optional Git history analyzer, & optional isolated runtime-analysis subsystem (`RuntimeAnalyzer` with sandbox isolation checks, `DYNAMIC_TRACING` evidence, `OBSERVED` confidence, secret redaction, non-blocking fallback, & `RuntimeCapabilityReport`) |
+| `@watchware/analysis` | COMPLETED | Tree-sitter analyzer (TS, JS, Python, Java, Go, Rust/C#/C++/PHP plugins), multi-layered dependency graph engine, specialized domain extractors (API, Database, Config, Tests), Git history analyzer, isolated runtime analyzer, Canonical Software Knowledge Graph (21 node categories, 16 relationship categories, validation engine, 6 graph projections, relational PG storage, immutable serialization), & Provenance/Evidence Traceability engine (`Question -> Answer -> Claim -> Evidence -> Source`) |
 | `apps/web` | COMPLETED | Next.js visual player UI application foundation |
 | Local Dev Infrastructure | COMPLETED | `docker-compose.yml` for PostgreSQL 16 & Redis 7 |
 | `@watchware/semantic` | PLANNED | Next task: Constrained LLM synthesizers, prompt injection guardrails |
@@ -39,4 +39,5 @@ Implement `@watchware/semantic` package:
 
 ## Last Updated
 2026-09-21
+
 

@@ -200,11 +200,38 @@ CREATE TABLE IF NOT EXISTS notifications (
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
+-- Canonical Knowledge Graph Tables
+CREATE TABLE IF NOT EXISTS kg_nodes (
+  id VARCHAR(255) PRIMARY KEY,
+  snapshot_id UUID NOT NULL REFERENCES repository_snapshots(id) ON DELETE CASCADE,
+  category VARCHAR(50) NOT NULL,
+  name VARCHAR(255) NOT NULL,
+  qualified_name TEXT,
+  file_path TEXT,
+  metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+  confidence VARCHAR(50) NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS kg_edges (
+  id VARCHAR(255) PRIMARY KEY,
+  snapshot_id UUID NOT NULL REFERENCES repository_snapshots(id) ON DELETE CASCADE,
+  source_node_id VARCHAR(255) NOT NULL REFERENCES kg_nodes(id) ON DELETE CASCADE,
+  target_node_id VARCHAR(255) NOT NULL REFERENCES kg_nodes(id) ON DELETE CASCADE,
+  category VARCHAR(50) NOT NULL,
+  metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
+  confidence VARCHAR(50) NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 -- Performance Indexes for Fast Lookups
 CREATE INDEX IF NOT EXISTS idx_snapshots_repo_commit ON repository_snapshots(repository_id, commit_hash);
 CREATE INDEX IF NOT EXISTS idx_evidence_snapshot_file ON evidence_records(snapshot_id, file_path);
 CREATE INDEX IF NOT EXISTS idx_entities_snapshot_path ON software_entities(snapshot_id, file_path);
 CREATE INDEX IF NOT EXISTS idx_relationships_source_target ON software_relationships(snapshot_id, source_entity_id, target_entity_id);
+CREATE INDEX IF NOT EXISTS idx_kg_nodes_snapshot_cat ON kg_nodes(snapshot_id, category);
+CREATE INDEX IF NOT EXISTS idx_kg_edges_source_target ON kg_edges(snapshot_id, source_node_id, target_node_id);
 CREATE INDEX IF NOT EXISTS idx_scenes_chapter ON scenes(chapter_id);
 CREATE INDEX IF NOT EXISTS idx_sessions_snapshot ON sessions(snapshot_id);
 `;
+

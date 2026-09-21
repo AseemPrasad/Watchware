@@ -64,8 +64,34 @@ export class TypeScriptExtractor implements LanguageExtractor {
       }
 
       // Functions / Methods
+      const methodMatch = line.match(/(public|private|protected)?\s*(async\s+)?([A-Za-z0-9_]+)\s*\([^)]*\)\s*\{/);
       const funcMatch = line.match(/(export\s+)?(async\s+)?function\s+([A-Za-z0-9_]+)/);
-      if (funcMatch) {
+      
+      if (methodMatch && currentScope && !line.includes('constructor') && !line.includes('function ')) {
+        const isExported = line.includes('public');
+        const name = methodMatch[3];
+        const qualifiedName = `${currentScope}.${name}`;
+        const symbolId = `${parseOutput.filePath}:${name}:${lineNum}`;
+
+        declarations.push({
+          id: symbolId,
+          name,
+          qualifiedName,
+          kind: 'METHOD',
+          filePath: parseOutput.filePath,
+          language: parseOutput.languageId,
+          scope: currentScope,
+          exported: isExported,
+          location: {
+            start: { line: lineNum, column: Math.max(0, line.indexOf(name)) },
+            end: { line: lineNum, column: Math.max(0, line.indexOf(name) + name.length) }
+          },
+          evidence: this.makeEvidence(parseOutput.filePath, symbolId, lineNum, line, name, `Extracted method ${name}`),
+          confidence: 'VERIFIED',
+          resolutionStatus: 'DIRECTLY_VERIFIED',
+          provenance
+        });
+      } else if (funcMatch) {
         const isExported = Boolean(funcMatch[1]);
         const name = funcMatch[3];
         const qualifiedName = currentScope ? `${currentScope}.${name}` : `${parseOutput.filePath}.${name}`;

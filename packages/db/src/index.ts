@@ -5,4 +5,6 @@ export * from './repositories/evidence-repository.js';
 export * from './repositories/software-repository.js';
 export * from './repositories/learning-repository.js';
 export * from './repositories/session-repository.js';
+export * from './repositories/kg-repository.js';
 export * from './seed.js';
+

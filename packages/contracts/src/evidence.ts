@@ -6,7 +6,15 @@ export const EvidenceTypeSchema = z.enum([
   'DYNAMIC_TRACING',
   'CONFIG_ANALYSIS',
   'GIT_HISTORY',
-  'LLM_SYNTHESIS'
+  'LLM_SYNTHESIS',
+  'SOURCE_CODE',
+  'SYMBOL',
+  'RELATIONSHIP',
+  'CONFIG',
+  'TEST',
+  'DATABASE_SCHEMA',
+  'RUNTIME_OBSERVATION',
+  'DERIVED_GRAPH'
 ]);
 
 export const EvidenceRecordSchema = BaseContractSchema.extend({

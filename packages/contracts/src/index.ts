@@ -19,3 +19,6 @@ export * from './learning-model.js';
 export * from './scene-graph.js';
 export * from './session-model.js';
 export * from './job-checkpoint.js';
+export * from './knowledge-graph.js';
+export * from './provenance.js';
+
