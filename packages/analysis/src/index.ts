@@ -23,6 +23,11 @@ export * from './knowledge-graph-validator.js';
 export * from './knowledge-graph-projector.js';
 export * from './knowledge-graph-builder.js';
 export * from './evidence-resolver.js';
+export * from './state-machine-detector.js';
+export * from './failure-path-analyzer.js';
+export * from './data-flow-tracker.js';
+export * from './behavior-analyzer.js';
 export * from './language-analyzer.js';
+
 
 
