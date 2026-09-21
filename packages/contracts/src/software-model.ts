@@ -9,10 +9,93 @@ export const SymbolKindSchema = z.enum([
   'INTERFACE',
   'TYPE_ALIAS',
   'VARIABLE',
+  'STRUCT',
+  'ENUM',
+  'PACKAGE',
   'ENDPOINT',
   'DATABASE_TABLE',
   'DATABASE_COLUMN'
 ]);
+
+export const SourceLocationSchema = z.object({
+  line: z.number().int().min(1),
+  column: z.number().int().min(0),
+  byteOffset: z.number().int().min(0).optional()
+});
+
+export const ParserDiagnosticSchema = z.object({
+  filePath: z.string().min(1),
+  severity: z.enum(['ERROR', 'WARNING', 'INFO']),
+  message: z.string().min(1),
+  location: SourceLocationSchema,
+  nodeSnippet: z.string().optional()
+});
+
+export const LanguageCapabilitySchema = z.object({
+  languageId: z.string().min(1),
+  displayName: z.string().min(1),
+  extensions: z.array(z.string()),
+  supportsDeclarations: z.boolean(),
+  supportsReferences: z.boolean(),
+  supportsImportsExports: z.boolean(),
+  supportsCalls: z.boolean(),
+  supportsTypeRelationships: z.boolean(),
+  isPlugin: z.boolean()
+});
+
+export const SyntaxNodeSummarySchema = z.object({
+  type: z.string().min(1),
+  startLocation: SourceLocationSchema,
+  endLocation: SourceLocationSchema,
+  childrenCount: z.number().int().min(0)
+});
+
+export const SymbolDeclarationSchema = z.object({
+  id: z.string().min(1),
+  name: z.string().min(1),
+  kind: SymbolKindSchema,
+  filePath: z.string().min(1),
+  scope: z.string().optional(),
+  exported: z.boolean(),
+  location: z.object({
+    start: SourceLocationSchema,
+    end: SourceLocationSchema
+  }),
+  evidence: EvidenceRecordSchema,
+  confidence: ConfidenceLevelSchema
+});
+
+export const SymbolReferenceSchema = z.object({
+  symbolName: z.string().min(1),
+  filePath: z.string().min(1),
+  location: SourceLocationSchema,
+  contextSnippet: z.string().optional()
+});
+
+export const ImportExportSchema = z.object({
+  type: z.enum(['IMPORT', 'EXPORT']),
+  sourceModule: z.string().optional(),
+  symbolName: z.string().min(1),
+  alias: z.string().optional(),
+  filePath: z.string().min(1),
+  location: SourceLocationSchema
+});
+
+export const CallSiteSchema = z.object({
+  callerSymbolId: z.string().optional(),
+  calleeName: z.string().min(1),
+  filePath: z.string().min(1),
+  location: SourceLocationSchema,
+  argumentCount: z.number().int().min(0)
+});
+
+export const TypeRelationshipSchema = z.object({
+  sourceTypeName: z.string().min(1),
+  targetTypeName: z.string().min(1),
+  relationshipType: z.enum(['EXTENDS', 'IMPLEMENTS', 'EMBEDS', 'USES_TYPE']),
+  filePath: z.string().min(1),
+  location: SourceLocationSchema
+});
 
 export const CodeSymbolSchema = z.object({
   id: z.string().min(1),
@@ -49,6 +132,15 @@ export const SoftwareModelSchema = z.object({
 });
 
 export type SymbolKind = z.infer<typeof SymbolKindSchema>;
+export type SourceLocation = z.infer<typeof SourceLocationSchema>;
+export type ParserDiagnostic = z.infer<typeof ParserDiagnosticSchema>;
+export type LanguageCapability = z.infer<typeof LanguageCapabilitySchema>;
+export type SyntaxNodeSummary = z.infer<typeof SyntaxNodeSummarySchema>;
+export type SymbolDeclaration = z.infer<typeof SymbolDeclarationSchema>;
+export type SymbolReference = z.infer<typeof SymbolReferenceSchema>;
+export type ImportExport = z.infer<typeof ImportExportSchema>;
+export type CallSite = z.infer<typeof CallSiteSchema>;
+export type TypeRelationship = z.infer<typeof TypeRelationshipSchema>;
 export type CodeSymbol = z.infer<typeof CodeSymbolSchema>;
 export type DependencyEdge = z.infer<typeof DependencyEdgeSchema>;
 export type ModuleComponent = z.infer<typeof ModuleComponentSchema>;
