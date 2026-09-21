@@ -1,0 +1,22 @@
+{
+  "name": "@watchware/sandbox",
+  "version": "0.1.0",
+  "private": true,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@watchware/config": "workspace:*",
+    "@watchware/contracts": "workspace:*",
+    "@watchware/errors": "workspace:*",
+    "@watchware/logger": "workspace:*",
+    "zod": "^3.22.4"
+  },
+  "devDependencies": {
+    "@types/node": "^20.11.0",
+    "typescript": "^5.3.3"
+  }
+}
