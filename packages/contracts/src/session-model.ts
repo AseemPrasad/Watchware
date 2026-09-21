@@ -68,7 +68,18 @@ export const PublishedSessionManifestSchema = z.object({
   sourceReferences: z.array(z.object({
     filePath: z.string(),
     lineCount: z.number().int().nonnegative()
-  })).default([])
+  })).default([]),
+  completenessReport: z.object({
+    overallScore: z.number(),
+    metrics: z.record(z.number()),
+    unsupportedAreas: z.array(z.string()),
+    limitations: z.array(z.object({
+      category: z.string(),
+      title: z.string(),
+      explanation: z.string(),
+      impact: z.string()
+    }))
+  }).optional()
 });
 
 export type PlayerPlaybackState = z.infer<typeof PlayerPlaybackStateSchema>;

@@ -16,6 +16,7 @@ export interface PublishSessionInput {
   learningModel: CanonicalLearningModel;
   sceneGraph: CanonicalSceneGraph;
   evidenceList: EvidenceRecord[];
+  completenessReport?: any;
 }
 
 export class PublishedSessionPublisher {
@@ -113,7 +114,8 @@ export class PublishedSessionPublisher {
       assetManifest,
       chapters,
       evidenceIndexes,
-      sourceReferences
+      sourceReferences,
+      completenessReport: input.completenessReport
     };
 
     return PublishedSessionManifestSchema.parse(manifest);

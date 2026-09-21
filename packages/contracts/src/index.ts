@@ -71,4 +71,7 @@ export {
   DurableNotificationPayloadSchema,
   DurableNotificationPayload
 } from './notification.js';
+export * from './snapshot-diff.js';
+export * from './completeness.js';
+export * from './search.js';
 

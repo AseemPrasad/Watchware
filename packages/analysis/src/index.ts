@@ -1,4 +1,7 @@
 export * from './parser-interface.js';
+export * from './diffing/snapshot-differ.js';
+export * from './completeness/completeness-analyzer.js';
+export * from './search/structured-search-engine.js';
 export * from './file-indexer.js';
 export * from './typescript-parser.js';
 export * from './language-registry.js';
