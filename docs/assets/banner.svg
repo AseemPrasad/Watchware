@@ -1,0 +1,101 @@
+<svg width="1200" height="360" viewBox="0 0 1200 360" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="bg-grad" x1="0" y1="0" x2="1200" y2="360" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#050811" />
+      <stop offset="50%" stop-color="#090E1D" />
+      <stop offset="100%" stop-color="#030509" />
+    </linearGradient>
+    <linearGradient id="cyan-glow" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="100%" stop-color="#6366F1" />
+    </linearGradient>
+    <linearGradient id="text-grad" x1="0" y1="0" x2="800" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="60%" stop-color="#F1F5F9" />
+      <stop offset="100%" stop-color="#94A3B8" />
+    </linearGradient>
+    <radialGradient id="radial-glow" cx="600" cy="180" r="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.12" />
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0" />
+    </radialGradient>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1E293B" stroke-width="0.75" stroke-opacity="0.6"/>
+    </pattern>
+  </defs>
+
+  <!-- Background Base -->
+  <rect width="1200" height="360" fill="url(#bg-grad)" rx="16" />
+  
+  <!-- Subtle Grid Pattern -->
+  <rect width="1200" height="360" fill="url(#grid)" rx="16" />
+  
+  <!-- Radial Center Glow -->
+  <circle cx="600" cy="180" r="400" fill="url(#radial-glow)" />
+
+  <!-- Abstract Tech Line Overlays -->
+  <path d="M 100 80 L 320 80 L 380 140 L 820 140 L 880 80 L 1100 80" stroke="#0284C7" stroke-width="1.5" stroke-opacity="0.3" stroke-dasharray="4 6" fill="none"/>
+  <path d="M 150 280 L 400 280 L 460 220 L 740 220 L 800 280 L 1050 280" stroke="#6366F1" stroke-width="1.5" stroke-opacity="0.3" stroke-dasharray="4 6" fill="none"/>
+
+  <!-- Logo Icon: The Watch Lens / Graph Node (X: 140, Y: 180) -->
+  <g transform="translate(130, 100)">
+    <!-- Outer Hex / Circle Ring -->
+    <circle cx="80" cy="80" r="64" stroke="#1E293B" stroke-width="4" fill="#090E1D" />
+    <circle cx="80" cy="80" r="64" stroke="url(#cyan-glow)" stroke-width="3" stroke-dasharray="80 30 50 40" />
+    
+    <!-- Inner Lens Nodes & Connecting Edges -->
+    <path d="M 80 40 L 115 100 L 45 100 Z" stroke="#38BDF8" stroke-width="2.5" fill="none" stroke-linejoin="round" />
+    <circle cx="80" cy="40" r="6" fill="#38BDF8" />
+    <circle cx="115" cy="100" r="6" fill="#818CF8" />
+    <circle cx="45" cy="100" r="6" fill="#6366F1" />
+    <circle cx="80" cy="80" r="10" fill="#38BDF8" fill-opacity="0.8" />
+    
+    <!-- Crosshair / Sight Lines -->
+    <line x1="80" y1="20" x2="80" y2="30" stroke="#38BDF8" stroke-width="2" />
+    <line x1="80" y1="130" x2="80" y2="140" stroke="#38BDF8" stroke-width="2" />
+    <line x1="20" y1="80" x2="30" y2="80" stroke="#38BDF8" stroke-width="2" />
+    <line x1="130" y1="80" x2="140" y2="80" stroke="#38BDF8" stroke-width="2" />
+  </g>
+
+  <!-- Title & Typography (X: 340, Y: 100) -->
+  <g transform="translate(340, 0)">
+    <!-- Monospace Category Tag -->
+    <rect x="0" y="85" width="220" height="26" rx="6" fill="#0369A1" fill-opacity="0.25" stroke="#0284C7" stroke-width="1" />
+    <text x="14" y="102" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'JetBrains Mono', monospace" font-size="11" font-weight="700" fill="#38BDF8" letter-spacing="1.5">DETERMINISTIC COMPILER</text>
+
+    <!-- Project Title -->
+    <text x="0" y="172" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Inter', sans-serif" font-size="54" font-weight="900" fill="url(#text-grad)" letter-spacing="-1">WATCHWARE</text>
+    
+    <!-- Subtitle / Mission Statement -->
+    <text x="0" y="215" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Inter', sans-serif" font-size="20" font-weight="400" fill="#94A3B8">
+      Asynchronous Software-to-Understanding Compiler
+    </text>
+
+    <!-- Pill Badges -->
+    <g transform="translate(0, 245)">
+      <!-- Badge 1: 100% Deterministic -->
+      <g transform="translate(0, 0)">
+        <rect width="160" height="28" rx="14" fill="#0F172A" stroke="#334155" stroke-width="1"/>
+        <circle cx="14" cy="14" r="4" fill="#10B981"/>
+        <text x="26" y="18" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="600" fill="#E2E8F0">100% AST Verified</text>
+      </g>
+      <!-- Badge 2: Dual Mode 60FPS -->
+      <g transform="translate(170, 0)">
+        <rect width="150" height="28" rx="14" fill="#0F172A" stroke="#334155" stroke-width="1"/>
+        <circle cx="14" cy="14" r="4" fill="#38BDF8"/>
+        <text x="26" y="18" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="600" fill="#E2E8F0">60 FPS Canvas 2D</text>
+      </g>
+      <!-- Badge 3: OpenTelemetry -->
+      <g transform="translate(330, 0)">
+        <rect width="165" height="28" rx="14" fill="#0F172A" stroke="#334155" stroke-width="1"/>
+        <circle cx="14" cy="14" r="4" fill="#818CF8"/>
+        <text x="26" y="18" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="600" fill="#E2E8F0">OTel Trace Overlays</text>
+      </g>
+      <!-- Badge 4: Zero Event Loop Lag -->
+      <g transform="translate(505, 0)">
+        <rect width="180" height="28" rx="14" fill="#0F172A" stroke="#334155" stroke-width="1"/>
+        <circle cx="14" cy="14" r="4" fill="#F59E0B"/>
+        <text x="26" y="18" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="600" fill="#E2E8F0">Chunked Checkpoints</text>
+      </g>
+    </g>
+  </g>
+</svg>
