@@ -8,4 +8,5 @@ export * from './published-session-publisher.js';
 export * from './notification-provider.js';
 export * from './telemetry/metrics-collector.js';
 export * from './telemetry/correlation-tracer.js';
+export * from './telemetry/stage-event-broadcaster.js';
 

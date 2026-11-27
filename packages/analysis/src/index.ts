@@ -33,6 +33,7 @@ export * from './behavior-analyzer.js';
 export * from './language-analyzer.js';
 export * from './incremental-impact-analyzer.js';
 export * from './extractors/scip-extractor.js';
+export * from './extractors/otel-trace-extractor.js';
 
 
 

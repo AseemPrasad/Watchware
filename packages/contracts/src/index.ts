@@ -73,6 +73,7 @@ export {
   DurableNotificationPayload
 } from './notification.js';
 export * from './snapshot-diff.js';
+export * from './telemetry-model.js';
 export * from './completeness.js';
 export * from './search.js';
 
