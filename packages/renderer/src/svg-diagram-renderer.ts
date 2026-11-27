@@ -6,6 +6,8 @@ export interface SvgRenderOptions {
   activeStepIndex?: number;
   highlightedNodeId?: string;
   focusedNodeIds?: string[];
+  dimUnfocused?: boolean;
+  dimOpacity?: number;
   theme?: 'dark' | 'light';
 }
 
@@ -37,6 +39,8 @@ export class SvgDiagramRenderer {
 
     for (const node of sortedNodes) {
       const isHighlighted = node.id === options.highlightedNodeId || focusedSet.has(node.id) || (node.style && node.style.highlighted);
+      const isDimmed = options.dimUnfocused && focusedSet.size > 0 && !focusedSet.has(node.id) && node.id !== options.highlightedNodeId;
+      const nodeOpacity = isDimmed ? (options.dimOpacity ?? 0.25) : 1.0;
       const strokeColor = isHighlighted ? '#22c55e' : (node.style?.stroke || '#334155');
       const strokeWidth = isHighlighted ? 3 : 1.5;
       const fillColor = node.style?.fill || (theme === 'dark' ? '#1e293b' : '#f8fafc');
@@ -47,13 +51,13 @@ export class SvgDiagramRenderer {
       const h = node.position.height || 80;
 
       if (node.type === 'DATABASE_TABLE') {
-        svgParts.push(`  <g id="node-${node.id}" class="scene-node db-table">`);
+        svgParts.push(`  <g id="node-${node.id}" class="scene-node db-table" style="opacity: ${nodeOpacity};">`);
         svgParts.push(`    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="6" fill="${fillColor}" stroke="${strokeColor}" stroke-width="${strokeWidth}" />`);
         svgParts.push(`    <rect x="${x}" y="${y}" width="${w}" height="28" rx="6" fill="#3b82f6" opacity="0.2" />`);
         svgParts.push(`    <text x="${x + 12}" y="${y + 19}" fill="${textColor}" font-weight="600" font-size="14">🗄️ ${this.escapeXml(node.label)}</text>`);
         svgParts.push(`  </g>`);
       } else if (node.type === 'STATE_BADGE') {
-        svgParts.push(`  <g id="node-${node.id}" class="scene-node state-badge">`);
+        svgParts.push(`  <g id="node-${node.id}" class="scene-node state-badge" style="opacity: ${nodeOpacity};">`);
         svgParts.push(`    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="20" fill="${fillColor}" stroke="${strokeColor}" stroke-width="${strokeWidth}" />`);
         svgParts.push(`    <text x="${x + w / 2}" y="${y + h / 2 + 5}" fill="${textColor}" font-weight="bold" font-size="13" text-anchor="middle">⚡ ${this.escapeXml(node.label)}</text>`);
         svgParts.push(`  </g>`);
@@ -61,9 +65,9 @@ export class SvgDiagramRenderer {
         const targetX = (node.content?.targetX as number) || (x + w);
         const targetY = (node.content?.targetY as number) || y;
         const marker = isHighlighted ? 'url(#arrowhead-highlight)' : 'url(#arrowhead)';
-        svgParts.push(`  <line x1="${x}" y1="${y}" x2="${targetX}" y2="${targetY}" stroke="${strokeColor}" stroke-width="${strokeWidth + 0.5}" marker-end="${marker}" />`);
+        svgParts.push(`  <line x1="${x}" y1="${y}" x2="${targetX}" y2="${targetY}" stroke="${strokeColor}" stroke-width="${strokeWidth + 0.5}" marker-end="${marker}" opacity="${nodeOpacity}" />`);
       } else {
-        svgParts.push(`  <g id="node-${node.id}" class="scene-node rectangle">`);
+        svgParts.push(`  <g id="node-${node.id}" class="scene-node rectangle" style="opacity: ${nodeOpacity};">`);
         svgParts.push(`    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="${fillColor}" stroke="${strokeColor}" stroke-width="${strokeWidth}" />`);
         svgParts.push(`    <text x="${x + 15}" y="${y + 30}" fill="${textColor}" font-weight="500" font-size="14">${this.escapeXml(node.label)}</text>`);
         svgParts.push(`  </g>`);

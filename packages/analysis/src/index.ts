@@ -31,6 +31,7 @@ export * from './failure-path-analyzer.js';
 export * from './data-flow-tracker.js';
 export * from './behavior-analyzer.js';
 export * from './language-analyzer.js';
+export * from './incremental-impact-analyzer.js';
 
 
 

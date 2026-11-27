@@ -1,3 +1,4 @@
+export { z } from 'zod';
 export * from './common.js';
 export * from './submission.js';
 export * from './repository.js';

@@ -493,3 +493,130 @@ export type RuntimeCapabilityReport = z.infer<typeof RuntimeCapabilityReportSche
 export type RuntimeAnalysisModel = z.infer<typeof RuntimeAnalysisModelSchema>;
 export type SoftwareModel = z.infer<typeof SoftwareModelSchema>;
 
+export interface BlastRadiusResult {
+  rootSymbolId: string;
+  directDependents: string[];
+  transitiveDependents: string[];
+  directDependencies: string[];
+  transitiveDependencies: string[];
+  affectedFiles: string[];
+  depthMap: Record<string, number>;
+}
+
+/**
+ * Deterministically computes the blast-radius of a symbol in a SoftwareModel.
+ * Pure read-only function with zero side-effects.
+ */
+export function computeSymbolBlastRadius(
+  model: SoftwareModel,
+  symbolId: string,
+  maxDepth: number = 5
+): BlastRadiusResult {
+  const directDeps = new Set<string>();
+  const directDependents = new Set<string>();
+  const transDeps = new Set<string>();
+  const transDependents = new Set<string>();
+  const depthMap: Record<string, number> = { [symbolId]: 0 };
+
+  const allSymbols: CodeSymbol[] = [];
+  const symbolFilePathMap = new Map<string, string>();
+
+  for (const mod of model.modules || []) {
+    for (const sym of mod.symbols || []) {
+      allSymbols.push(sym as CodeSymbol);
+      if ((sym as any).filePath) {
+        symbolFilePathMap.set(sym.id, (sym as any).filePath);
+      } else if (mod.path) {
+        symbolFilePathMap.set(sym.id, mod.path);
+      }
+    }
+  }
+
+  // Adjacency lists
+  const outEdges = new Map<string, string[]>(); // source -> targets (outgoing dependencies)
+  const inEdges = new Map<string, string[]>();  // target -> sources (incoming dependents / callers)
+
+  for (const edge of model.dependencies || []) {
+    const src = (edge as any).sourceSymbolId || (edge as any).source;
+    const tgt = (edge as any).targetSymbolId || (edge as any).target;
+
+    if (src && tgt) {
+      if (!outEdges.has(src)) outEdges.set(src, []);
+      outEdges.get(src)!.push(tgt);
+
+      if (!inEdges.has(tgt)) inEdges.set(tgt, []);
+      inEdges.get(tgt)!.push(src);
+    }
+  }
+
+  // 1. Direct callers / incoming dependents
+  for (const caller of inEdges.get(symbolId) || []) {
+    directDependents.add(caller);
+    transDependents.add(caller);
+    depthMap[caller] = 1;
+  }
+
+  // 2. Transitive dependents (upstream blast radius)
+  let currentFrontier = Array.from(directDependents);
+  let currentDepth = 1;
+  while (currentFrontier.length > 0 && currentDepth < maxDepth) {
+    currentDepth++;
+    const nextFrontier: string[] = [];
+    for (const node of currentFrontier) {
+      for (const caller of inEdges.get(node) || []) {
+        if (!transDependents.has(caller) && caller !== symbolId) {
+          transDependents.add(caller);
+          depthMap[caller] = currentDepth;
+          nextFrontier.push(caller);
+        }
+      }
+    }
+    currentFrontier = nextFrontier;
+  }
+
+  // 3. Direct outgoing dependencies
+  for (const dep of outEdges.get(symbolId) || []) {
+    directDeps.add(dep);
+    transDeps.add(dep);
+    if (depthMap[dep] === undefined) depthMap[dep] = -1;
+  }
+
+  // 4. Transitive outgoing dependencies (downstream)
+  let depFrontier = Array.from(directDeps);
+  let depDepth = 1;
+  while (depFrontier.length > 0 && depDepth < maxDepth) {
+    depDepth++;
+    const nextDepFrontier: string[] = [];
+    for (const node of depFrontier) {
+      for (const dep of outEdges.get(node) || []) {
+        if (!transDeps.has(dep) && dep !== symbolId) {
+          transDeps.add(dep);
+          if (depthMap[dep] === undefined) depthMap[dep] = -depDepth;
+          nextDepFrontier.push(dep);
+        }
+      }
+    }
+    depFrontier = nextDepFrontier;
+  }
+
+  const affectedFilesSet = new Set<string>();
+  const rootFile = symbolFilePathMap.get(symbolId);
+  if (rootFile) affectedFilesSet.add(rootFile);
+
+  for (const id of transDependents) {
+    const filePath = symbolFilePathMap.get(id);
+    if (filePath) affectedFilesSet.add(filePath);
+  }
+
+  return {
+    rootSymbolId: symbolId,
+    directDependents: Array.from(directDependents),
+    transitiveDependents: Array.from(transDependents),
+    directDependencies: Array.from(directDeps),
+    transitiveDependencies: Array.from(transDeps),
+    affectedFiles: Array.from(affectedFilesSet),
+    depthMap
+  };
+}
+
+

@@ -14,6 +14,7 @@ export function WatchwarePlayer({ sceneGraph, sampleQuestions, initialQuestionId
   const [engine] = useState(() => new TimelinePlayerEngine(sceneGraph));
   const [playerState, setPlayerState] = useState<PlayerState>(() => engine.getState());
   const [renderer] = useState(() => new SceneRenderer());
+  const [blastRadiusLens, setBlastRadiusLens] = useState<boolean>(false);
 
   // Accessibility & Focus Management Refs
   const mainStageRef = useRef<HTMLDivElement>(null);
@@ -92,8 +93,10 @@ export function WatchwarePlayer({ sceneGraph, sampleQuestions, initialQuestionId
     try {
       const output = renderer.renderScene(currentScene, {
         activeStepIndex: playerState.activeStepIndex,
-        highlightedNodeId: playerState.selectedNodeId
-      });
+        highlightedNodeId: playerState.selectedNodeId,
+        focusedNodeIds: playerState.selectedNodeId ? [playerState.selectedNodeId] : undefined,
+        dimUnfocused: blastRadiusLens && playerState.activeMode === 'EXPLORE'
+      } as any);
       renderedSceneHtml = output.htmlMarkup;
     } catch {
       // Robust fault-tolerance: if scene renderer encounters missing optional assets, degrade gracefully to plain text
@@ -143,7 +146,27 @@ export function WatchwarePlayer({ sceneGraph, sampleQuestions, initialQuestionId
           </p>
         </div>
 
-        <nav aria-label="Player Mode Switcher" style={{ display: 'flex', gap: '8px', background: '#0f172a', padding: '4px', borderRadius: '8px', border: '1px solid #334155' }}>
+        <div style={{ display: 'flex', gap: '12px', alignItems: 'center' }}>
+          {playerState.activeMode === 'EXPLORE' && (
+            <button
+              onClick={() => setBlastRadiusLens(!blastRadiusLens)}
+              style={{
+                backgroundColor: blastRadiusLens ? '#b91c1c' : '#1e293b',
+                color: '#ffffff',
+                border: '1px solid ' + (blastRadiusLens ? '#ef4444' : '#334155'),
+                borderRadius: '6px',
+                padding: '6px 12px',
+                fontSize: '12px',
+                fontWeight: '600',
+                cursor: 'pointer'
+              }}
+              title="Toggle Blast Radius Lens"
+            >
+              {blastRadiusLens ? '🎯 Blast Radius: ON' : '🎯 Blast Radius: OFF'}
+            </button>
+          )}
+
+          <nav aria-label="Player Mode Switcher" style={{ display: 'flex', gap: '8px', background: '#0f172a', padding: '4px', borderRadius: '8px', border: '1px solid #334155' }}>
           {(['WATCH', 'READ', 'EXPLORE'] as PlayerMode[]).map((mode) => {
             const isActive = playerState.activeMode === mode && !playerState.isQuestionWalkthrough;
             return (
@@ -171,6 +194,7 @@ export function WatchwarePlayer({ sceneGraph, sampleQuestions, initialQuestionId
             );
           })}
         </nav>
+      </div>
       </header>
 
       {/* PROACTIVE ANTICIPATED QUESTION BANNER */}
