@@ -1,6 +1,9 @@
 # Dockerfile for Watchware Asynchronous Background Worker
-FROM node:20-alpine AS base
+FROM node:20-slim AS base
 WORKDIR /app
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3 make g++ curl \
+    && rm -rf /var/lib/apt/lists/*
 RUN npm install -g pnpm
 
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./

@@ -46,6 +46,8 @@ export async function jobRoutes(server: FastifyInstance, db: WatchwareDatabaseCl
     reply.raw.setHeader('Cache-Control', 'no-cache');
     reply.raw.setHeader('Connection', 'keep-alive');
     reply.raw.setHeader('Access-Control-Allow-Origin', '*');
+    reply.raw.setHeader('X-Accel-Buffering', 'no');
+    reply.raw.setHeader('Content-Encoding', 'none');
 
     // Send initial status frame
     reply.raw.write(`event: initial\ndata: ${JSON.stringify({ jobId: id, status: job.status, stage: job.currentStage })}\n\n`);

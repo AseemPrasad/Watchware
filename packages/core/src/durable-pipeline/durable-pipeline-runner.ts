@@ -31,15 +31,26 @@ export interface DeadLetterRecord {
   timestamp: string;
 }
 
+export type StageHandler = (context: {
+  job: AnalysisJob;
+  stageType: DurablePipelineStageType;
+  previousStageData: Record<string, unknown>;
+}) => Promise<Record<string, unknown>>;
+
 export class DurablePipelineRunner {
   private failureHooks = new Map<DurablePipelineStageType, boolean>();
   private retryCounts = new Map<string, number>();
+  private stageHandlers = new Map<DurablePipelineStageType, StageHandler>();
   public dlqRecords: DeadLetterRecord[] = [];
 
   constructor(
     private checkpointManager: DurableCheckpointManager,
     public concurrencyLimit: number = 5
   ) {}
+
+  public registerStageHandler(stageType: DurablePipelineStageType, handler: StageHandler) {
+    this.stageHandlers.set(stageType, handler);
+  }
 
   // Inject failure simulation for testing
   public setStageFailureHook(stageType: DurablePipelineStageType, shouldFail: boolean) {
@@ -153,11 +164,26 @@ export class DurablePipelineRunner {
 
       // Stage Execution Success
       executedStages.push(stageType);
-      const stageOutputData = {
+
+      let stageOutputData: Record<string, unknown> = {
         stageType,
         completedAt: new Date().toISOString(),
         previousInput: previousStageData
       };
+
+      const customHandler = this.stageHandlers.get(stageType);
+      if (customHandler) {
+        try {
+          const customResult = await customHandler({
+            job: updatedJob,
+            stageType,
+            previousStageData
+          });
+          stageOutputData = { ...stageOutputData, ...customResult };
+        } catch (handlerErr: any) {
+          throw new PipelineStageExecutionError(`Stage handler for ${stageType} failed: ${handlerErr.message}`);
+        }
+      }
 
       const checkpoint = await this.checkpointManager.saveStageCheckpoint(
         job.id,

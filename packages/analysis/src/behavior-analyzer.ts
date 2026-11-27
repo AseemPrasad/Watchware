@@ -67,6 +67,7 @@ export class BehaviorAnalyzer {
     // 2. Reconstruct bounded flows starting from each entry point
     for (const entry of entryPoints.slice(0, maxFlows)) {
       const steps: TraceStep[] = [];
+      const visitedInFlow = new Set<string>([entry.id]);
       let stepNum = 1;
 
       // Entry Step
@@ -89,6 +90,9 @@ export class BehaviorAnalyzer {
 
         const isCallee = edge.sourceSymbolId === entry.id;
         const targetSymId = isCallee ? edge.targetSymbolId : edge.sourceSymbolId;
+        if (visitedInFlow.has(targetSymId)) continue;
+        visitedInFlow.add(targetSymId);
+
         const targetSym = allSymbols.find((s) => s.id === targetSymId);
 
         let stepType: BehaviorStepType = 'CALL';

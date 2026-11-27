@@ -129,7 +129,9 @@ export class ScipExtractor {
   }
 
   private parseSymbolSimpleName(scipSymbolString: string): string {
-    const parts = scipSymbolString.split(/[#./$]/).filter(Boolean);
+    // Strip trailing punctuation, method call parens, or package namespaces
+    const clean = scipSymbolString.replace(/\([^)]*\)/g, '').replace(/[.]$/, '');
+    const parts = clean.split(/[#./$]/).filter(Boolean);
     return parts[parts.length - 1] || scipSymbolString;
   }
 

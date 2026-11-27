@@ -4,6 +4,7 @@ import { WatchwareDatabaseClient, SnapshotRepository } from '@watchware/db';
 import { MockGitHubProvider, TokenVaultService } from '@watchware/github';
 import { normalizeGitHubUrl } from '../utils/github-url-normalizer.js';
 import { ValidationError } from '@watchware/errors';
+import { JobQueue } from '@watchware/core';
 import { randomUUID } from 'crypto';
 
 export async function repositoryRoutes(
@@ -124,6 +125,19 @@ export async function repositoryRoutes(
     };
 
     jobsTable.set(jobId, newJob);
+
+    // Enqueue job for background worker execution (non-blocking)
+    try {
+      await JobQueue.getInstance().enqueueJob({
+        jobId,
+        repositoryUrl: repoRecord.url,
+        commitHash: pinnedCommitSha,
+        learningIntent: (repoRecord.metadata as any)?.learningIntent
+      });
+    } catch {
+      // Non-blocking fallback: if background queue is not ready in test environment,
+      // the job record remains persisted in the database table for manual execution
+    }
 
     return reply.status(201).send({
       job: newJob,

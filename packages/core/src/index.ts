@@ -9,4 +9,5 @@ export * from './notification-provider.js';
 export * from './telemetry/metrics-collector.js';
 export * from './telemetry/correlation-tracer.js';
 export * from './telemetry/stage-event-broadcaster.js';
+export * from './queue/job-queue.js';
 
