@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { SceneRenderer, TimelinePlayerEngine, PlayerState, PlayerMode, AnticipatedQuestionItem } from '@watchware/renderer';
+import { SceneRenderer, TimelinePlayerEngine, PlayerState, PlayerMode, AnticipatedQuestionItem, CanvasGraphRenderer } from '@watchware/renderer';
 import { CanonicalSceneGraph, EvidenceRecord } from '@watchware/contracts';
 
 export interface WatchwarePlayerProps {
@@ -14,6 +14,7 @@ export function WatchwarePlayer({ sceneGraph, sampleQuestions, initialQuestionId
   const [engine] = useState(() => new TimelinePlayerEngine(sceneGraph));
   const [playerState, setPlayerState] = useState<PlayerState>(() => engine.getState());
   const [renderer] = useState(() => new SceneRenderer());
+  const [canvasRenderer] = useState(() => new CanvasGraphRenderer());
   const [blastRadiusLens, setBlastRadiusLens] = useState<boolean>(false);
 
   // Accessibility & Focus Management Refs
@@ -91,13 +92,23 @@ export function WatchwarePlayer({ sceneGraph, sampleQuestions, initialQuestionId
   let renderedSceneHtml = '';
   if (currentScene) {
     try {
-      const output = renderer.renderScene(currentScene, {
-        activeStepIndex: playerState.activeStepIndex,
-        highlightedNodeId: playerState.selectedNodeId,
-        focusedNodeIds: playerState.selectedNodeId ? [playerState.selectedNodeId] : undefined,
-        dimUnfocused: blastRadiusLens && playerState.activeMode === 'EXPLORE'
-      } as any);
-      renderedSceneHtml = output.htmlMarkup;
+      const isHighDensity = (currentScene.visualNodes || []).length > 250;
+      if (isHighDensity) {
+        renderedSceneHtml = canvasRenderer.renderCanvasHtml(currentScene.visualNodes || [], currentScene.transitions || [], {
+          activeStepIndex: playerState.activeStepIndex,
+          highlightedNodeId: playerState.selectedNodeId,
+          focusedNodeIds: playerState.selectedNodeId ? [playerState.selectedNodeId] : undefined,
+          dimUnfocused: blastRadiusLens && playerState.activeMode === 'EXPLORE'
+        });
+      } else {
+        const output = renderer.renderScene(currentScene, {
+          activeStepIndex: playerState.activeStepIndex,
+          highlightedNodeId: playerState.selectedNodeId,
+          focusedNodeIds: playerState.selectedNodeId ? [playerState.selectedNodeId] : undefined,
+          dimUnfocused: blastRadiusLens && playerState.activeMode === 'EXPLORE'
+        } as any);
+        renderedSceneHtml = output.htmlMarkup;
+      }
     } catch {
       // Robust fault-tolerance: if scene renderer encounters missing optional assets, degrade gracefully to plain text
       renderedSceneHtml = `<div style="padding:20px;color:#f8fafc;"><h3>${currentScene.title}</h3><p>${currentScene.narration[0]?.subtitleText || ''}</p></div>`;
