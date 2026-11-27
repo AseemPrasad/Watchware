@@ -68,7 +68,7 @@ export class SemanticCompiler {
 
     // Fallback evidence-grounded generation if no LLM concepts returned
     if (concepts.length === 0) {
-      if (softwareModel.specializedDomainModel?.databaseTables) {
+      if (softwareModel.specializedDomainModel?.databaseTables && softwareModel.specializedDomainModel.databaseTables.length > 0) {
         for (const tbl of softwareModel.specializedDomainModel.databaseTables) {
           concepts.push({
             schemaVersion: '1.0',
@@ -81,6 +81,22 @@ export class SemanticCompiler {
             relatedFlows: [],
             evidence: [tbl.evidence],
             confidence: 'VERIFIED'
+          });
+        }
+      } else if (softwareModel.modules && softwareModel.modules.length > 0) {
+        // Fallback for stateless / frontend / CLI apps: synthesize concepts from top modules
+        for (const mod of softwareModel.modules.slice(0, 5)) {
+          concepts.push({
+            schemaVersion: '1.0',
+            createdAt: new Date().toISOString(),
+            id: randomUUID(),
+            snapshotId,
+            domainName: mod.name,
+            description: `${mod.name} is a core software module providing application logic and services.`,
+            relatedEntities: mod.symbols.map((s: any) => s.id),
+            relatedFlows: [],
+            evidence: [mod.evidence],
+            confidence: 'INFERRED'
           });
         }
       }

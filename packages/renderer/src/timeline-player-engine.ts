@@ -31,6 +31,7 @@ export class TimelinePlayerEngine {
   private state: PlayerState;
   private listeners: Set<PlayerStateChangeListener> = new Set();
   private timerId?: ReturnType<typeof setInterval>;
+  private lastTickWallTime?: number;
 
   constructor(graph: CanonicalSceneGraph) {
     this.graph = graph;
@@ -69,16 +70,21 @@ export class TimelinePlayerEngine {
   public play(): void {
     if (this.state.isPlaying) return;
     this.state.isPlaying = true;
+    this.lastTickWallTime = Date.now();
     this.notify();
 
     this.timerId = setInterval(() => {
-      this.tick(250);
+      const now = Date.now();
+      const elapsed = this.lastTickWallTime ? Math.min(1000, now - this.lastTickWallTime) : 250;
+      this.lastTickWallTime = now;
+      this.tick(elapsed);
     }, 250);
   }
 
   public pause(): void {
     if (!this.state.isPlaying) return;
     this.state.isPlaying = false;
+    this.lastTickWallTime = undefined;
     if (this.timerId) {
       clearInterval(this.timerId);
       this.timerId = undefined;

@@ -17,18 +17,20 @@ export class TypeScriptParser implements LanguageParser {
     const dependencies: DependencyEdge[] = [];
     const evidenceList: EvidenceRecord[] = [];
 
-    const dummyRepoId = '550e8400-e29b-41d4-a716-446655440000';
-    const dummySnapshotId = '550e8400-e29b-41d4-a716-446655440001';
+    const isValidUuid = (val: string) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
+    const repoId = isValidUuid(repoUrl) ? repoUrl : '550e8400-e29b-41d4-a716-446655440000';
+    const snapshotId = isValidUuid(commitHash) ? commitHash : '550e8400-e29b-41d4-a716-446655440001';
     const lines = file.content.split('\n');
 
     for (let i = 0; i < lines.length; i++) {
       const lineNum = i + 1;
       const line = lines[i];
 
-      // Exported function match
-      const funcMatch = line.match(/export\s+(async\s+)?function\s+([A-Za-z0-9_]+)/);
+      // Exported function match (standard function or arrow function: export const foo = async () =>)
+      const funcMatch = line.match(/export\s+(async\s+)?function\s+([A-Za-z0-9_]+)/) ||
+                        line.match(/export\s+const\s+([A-Za-z0-9_]+)\s*=\s*(async\s*)?\([^)]*\)\s*=>/);
       if (funcMatch) {
-        const name = funcMatch[2];
+        const name = funcMatch[2] || funcMatch[1];
         const evidenceId = randomUUID();
         const symbolId = `${file.filePath}:${name}:${lineNum}`;
 
@@ -36,8 +38,8 @@ export class TypeScriptParser implements LanguageParser {
           schemaVersion: '1.0',
           createdAt: new Date().toISOString(),
           id: evidenceId,
-          repositoryId: dummyRepoId,
-          snapshotId: dummySnapshotId,
+          repositoryId: repoId,
+          snapshotId: snapshotId,
           filePath: file.filePath,
           startLocation: { line: lineNum, column: Math.max(0, line.indexOf(name)) },
           endLocation: { line: lineNum, column: Math.max(0, line.indexOf(name) + name.length) },
@@ -71,8 +73,8 @@ export class TypeScriptParser implements LanguageParser {
           schemaVersion: '1.0',
           createdAt: new Date().toISOString(),
           id: evidenceId,
-          repositoryId: dummyRepoId,
-          snapshotId: dummySnapshotId,
+          repositoryId: repoId,
+          snapshotId: snapshotId,
           filePath: file.filePath,
           startLocation: { line: lineNum, column: Math.max(0, line.indexOf(name)) },
           endLocation: { line: lineNum, column: Math.max(0, line.indexOf(name) + name.length) },
